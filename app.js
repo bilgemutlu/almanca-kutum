@@ -129,21 +129,13 @@ function pickVoice() {
   return voices.find(v => v.name === want) || voices.find(v => /anna|petra|helena|katja|google deutsch/i.test(v.name)) || voices.find(v => v.lang === "de-DE") || voices[0] || null;
 }
 // Önce cihazın kendi sesi; cihazda Almanca ses yoksa ya da ses başlamazsa Claude sesi (sadece Claude içinde açılınca)
-let claudeTTS = null, useClaude = false, speakTok = 0;
+let claudeTTS = null, speakTok = 0;
 try { window.claude && window.claude.use && window.claude.use("tts").then(t => { claudeTTS = t; }).catch(() => {}); } catch (e) {}
 const cleanTxt = t => String(t).replace(/\(.*?\)/g, "").replace(/…|\.\.\./g, " ").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/[„“‚‘"]/g, "").trim();
 function stopSpeak() { speakTok++; try { speechSynthesis.cancel(); } catch (e) {} try { claudeTTS && claudeTTS.stop(); } catch (e) {} }
-function speakClaude(text, opt, tok) {
-  if (!claudeTTS) { toast(voices.length ? "Ses çalınamadı. Cihazın sessizde olmasın, sesi açık mı?" : "Bu cihazda Almanca ses bulunamadı. Ayarlar'daki açıklamaya bak."); return; }
-  claudeTTS.speak(text, { language: "de", rate: Math.max(0.7, Math.min(1.5, opt.rate || S.meta.set.rate || 0.9)) })
-    .then(() => { if (tok === speakTok && opt.end) opt.end(); })
-    .catch(e => { if (tok === speakTok && e && e.code && e.code !== "viewer_stopped" && e.code !== "interrupted") toast("Ses çalınamadı (" + e.code + ")."); });
-}
-function speak(text, opt = {}) {
-  const t = cleanTxt(text); if (!t) return;
-  stopSpeak(); const tok = speakTok;
+function speakDevice(t, opt, tok) {
   const ss = "speechSynthesis" in window ? window.speechSynthesis : null;
-  if (!ss || useClaude || (!voices.length && claudeTTS)) { speakClaude(t, opt, tok); return; }
+  if (!ss) { toast("Bu cihaz sesli okumayı desteklemiyor."); return; }
   try {
     const u = new SpeechSynthesisUtterance(t);
     u.lang = "de-DE"; const v = pickVoice(); if (v) u.voice = v;
@@ -151,11 +143,29 @@ function speak(text, opt = {}) {
     let started = false;
     u.onstart = () => { started = true; };
     u.onend = () => { if (tok === speakTok && opt.end) opt.end(); };
-    u.onerror = e => { if (tok !== speakTok || /interrupted|canceled/.test(e.error)) return; if (claudeTTS) { useClaude = true; speakClaude(t, opt, tok); } else toast("Ses çalınamadı: " + e.error); };
+    u.onerror = e => { if (tok !== speakTok || /interrupted|canceled/.test(e.error)) return; toast("Ses çalınamadı: " + e.error); };
     ss.speak(u);
     if (ss.paused) ss.resume();
-    setTimeout(() => { if (tok === speakTok && !started && !ss.speaking) { ss.cancel(); if (claudeTTS) { useClaude = true; speakClaude(t, opt, tok); } else toast("Ses başlamadı. Cihazın sessizde olmasın; Ayarlar'dan Almanca sesi kontrol et."); } }, 1800);
-  } catch (e) { claudeTTS ? speakClaude(t, opt, tok) : toast("Ses çalınamadı."); }
+    setTimeout(() => { if (tok === speakTok && !started && !ss.speaking) { ss.cancel(); toast(voices.length ? "Ses başlamadı. Bilgisayarın sesi açık mı?" : "Bu cihazda Almanca ses yüklü değil. Ayarlar'daki açıklamaya bak."); } }, 2000);
+  } catch (e) { toast("Ses çalınamadı."); }
+}
+function speakClaude(t, opt, tok) {
+  let done = false;
+  claudeTTS.speak(t, { language: "de", rate: Math.max(0.7, Math.min(1.5, opt.rate || S.meta.set.rate || 0.9)) })
+    .then(() => { done = true; if (tok === speakTok && opt.end) opt.end(); })
+    .catch(e => {
+      done = true;
+      const code = e && e.code || "unknown";
+      if (tok !== speakTok || /viewer_stopped|interrupted|replaced|stopped/.test(code)) return;
+      if (code === "not_granted" || code === "unavailable") { claudeTTS = null; speakDevice(t, opt, tok); return; }
+      toast("Claude sesi çalınamadı (" + code + ").");
+    });
+}
+// Claude içinde açıldıysa Claude'un sesi, diğer her yerde (asıl uygulama) cihazın kendi sesi
+function speak(text, opt = {}) {
+  const t = cleanTxt(text); if (!t) return;
+  stopSpeak(); const tok = speakTok;
+  if (claudeTTS) speakClaude(t, opt, tok); else speakDevice(t, opt, tok);
 }
 const sayWord = w => speak((w.a ? w.a + " " : "") + w.de);
 
@@ -756,7 +766,7 @@ function renderVoices() {
   const sel = $("voice"); if (!sel) return;
   const cur = pickVoice();
   sel.innerHTML = voices.length ? voices.map(v => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("") : "<option>Almanca ses bulunamadı</option>";
-  $("vinfo").textContent = voices.length ? "" : "Bu cihazda Almanca ses yüklü değil. Telefon ayarlarından (Erişilebilirlik → Sesli İçerik → Sesler → Almanca) bir ses indirebilirsin.";
+  $("vinfo").textContent = claudeTTS ? "Claude içinde açtığın için Claude'un sesi kullanılıyor. Kendi uygulamanda cihazın Almanca sesi kullanılacak." : voices.length ? "" : "Bu cihazda Almanca ses yüklü değil. Telefon ayarlarından (Erişilebilirlik → Sesli İçerik → Sesler → Almanca) bir ses indirebilirsin.";
 }
 function renderSettings() {
   const s = S.meta.set;
