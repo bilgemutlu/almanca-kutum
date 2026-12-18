@@ -1,0 +1,359 @@
+#1|Kendini tanıtmak|Sich vorstellen
+|heißen||to be called
+|kommen aus||to come from
+|wohnen||to live (reside)
+|sein||to be
+|Freut mich!||Nice to meet you!
+der|Name|Namen|name
+das|Land|Länder|country
+die|Stadt|Städte|city
+die|Sprache|Sprachen|language
+|sprechen||to speak
+|Wie geht's?||How are you?
+|Tschüss!||Bye!
+der|Beruf|Berufe|profession
+|studieren||to study (at university)
+#2|Sayılar ve fiyatlar|Zahlen und Preise
+|eins, zwei, drei||one, two, three
+|zehn, zwanzig, hundert||ten, twenty, hundred
+der|Euro|Euro|euro
+der|Cent|Cent|cent
+der|Preis|Preise|price
+|kosten||to cost
+|teuer||expensive
+|billig||cheap
+|bezahlen||to pay
+das|Geld||money
+die|Karte|Karten|card
+|bar||in cash
+|Was kostet das?||How much is that?
+das|Angebot|Angebote|special offer
+#3|Supermarkt|Im Supermarkt
+die|Milch||milk
+das|Brot|Brote|bread
+das|Obst||fruit
+das|Gemüse||vegetables
+die|Tüte|Tüten|bag
+die|Kasse|Kassen|checkout
+der|Apfel|Äpfel|apple
+die|Tomate|Tomaten|tomato
+der|Käse||cheese
+das|Regal|Regale|shelf
+der|Einkaufswagen|Einkaufswagen|shopping cart
+das|Pfand||bottle deposit
+die|Flasche|Flaschen|bottle
+|Wo finde ich ...?||Where do I find ...?
+#4|Kafede sipariş|Im Café
+|Ich hätte gern ...||I would like ...
+|zum Mitnehmen||to go (takeaway)
+|für hier||for here
+die|Rechnung|Rechnungen|bill
+der|Kaffee|Kaffees|coffee
+der|Tee|Tees|tea
+das|Wasser||water
+der|Kuchen|Kuchen|cake
+das|Brötchen|Brötchen|bread roll
+die|Tasse|Tassen|cup
+|mit Hafermilch||with oat milk
+|Zahlen, bitte!||The bill, please!
+das|Trinkgeld||tip
+#5|Saat ve günler|Uhrzeit und Tage
+der|Montag|Montage|Monday
+der|Dienstag|Dienstage|Tuesday
+der|Mittwoch|Mittwoche|Wednesday
+der|Donnerstag|Donnerstage|Thursday
+der|Freitag|Freitage|Friday
+der|Samstag|Samstage|Saturday
+der|Sonntag|Sonntage|Sunday
+|heute||today
+|morgen||tomorrow
+|gestern||yesterday
+die|Uhr|Uhren|clock; o'clock
+|um acht Uhr||at eight o'clock
+|halb neun||half past eight
+die|Woche|Wochen|week
+das|Wochenende|Wochenenden|weekend
+|Wie spät ist es?||What time is it?
+#6|Apotheke|In der Apotheke
+die|Apotheke|Apotheken|pharmacy
+die|Kopfschmerzen (Pl.)||headache
+die|Tablette|Tabletten|tablet, pill
+das|Rezept|Rezepte|prescription
+|gegen||against; for (an illness)
+die|Erkältung|Erkältungen|cold (illness)
+das|Fieber||fever
+der|Husten||cough
+die|Salbe|Salben|ointment
+das|Pflaster|Pflaster|plaster, band-aid
+|wehtun||to hurt
+die|Nebenwirkung|Nebenwirkungen|side effect
+|rezeptfrei||over-the-counter
+#7|Aile|Die Familie
+die|Mutter|Mütter|mother
+der|Vater|Väter|father
+die|Schwester|Schwestern|sister
+der|Bruder|Brüder|brother
+die|Eltern (Pl.)||parents
+die|Familie|Familien|family
+die|Großmutter|Großmütter|grandmother
+der|Großvater|Großväter|grandfather
+das|Kind|Kinder|child
+die|Tante|Tanten|aunt
+der|Onkel|Onkel|uncle
+|verheiratet||married
+|ledig||single
+#8|Ulaşım|Unterwegs mit Bus und Bahn
+die|U-Bahn|U-Bahnen|underground, subway
+die|S-Bahn|S-Bahnen|suburban train
+der|Bus|Busse|bus
+die|Straßenbahn|Straßenbahnen|tram
+das|Ticket|Tickets|ticket
+|umsteigen||to change (trains)
+die|Haltestelle|Haltestellen|stop
+die|Verspätung|Verspätungen|delay
+das|Gleis|Gleise|platform, track
+|abfahren||to depart
+|ankommen||to arrive
+der|Bahnhof|Bahnhöfe|train station
+der|Fahrplan|Fahrpläne|timetable
+#9|Yemek ve sağlıklı beslenme|Essen und gesunde Ernährung
+das|Ei|Eier|egg
+der|Zucker||sugar
+|gesund||healthy
+das|Frühstück|Frühstücke|breakfast
+das|Mittagessen|Mittagessen|lunch
+das|Abendessen|Abendessen|dinner
+das|Fleisch||meat
+der|Fisch|Fische|fish
+der|Reis||rice
+|kochen||to cook
+|lecker||tasty
+der|Hunger||hunger
+die|Mahlzeit|Mahlzeiten|meal
+#10|Ev ve oda|Die Wohnung
+die|Wohnung|Wohnungen|apartment, flat
+die|Küche|Küchen|kitchen
+das|Bett|Betten|bed
+der|Vermieter|Vermieter|landlord
+die|Miete|Mieten|rent
+das|Zimmer|Zimmer|room
+das|Bad|Bäder|bathroom
+der|Tisch|Tische|table
+der|Stuhl|Stühle|chair
+das|Fenster|Fenster|window
+die|Tür|Türen|door
+der|Schlüssel|Schlüssel|key
+der|Nachbar|Nachbarn|neighbour
+#11|Hobiler|Hobbys und Freizeit
+|wandern||to hike
+|lesen||to read
+das|Konzert|Konzerte|concert
+|reisen||to travel
+|Sport machen||to do sport
+das|Hobby|Hobbys|hobby
+|schwimmen||to swim
+|tanzen||to dance
+das|Buch|Bücher|book
+der|Film|Filme|film
+die|Musik||music
+|Rad fahren||to cycle
+die|Freizeit||free time
+#12|Spor salonu|Im Fitnessstudio
+das|Fitnessstudio|Fitnessstudios|gym
+|trainieren||to work out, train
+die|Hantel|Hanteln|dumbbell
+|müde||tired
+|stark||strong
+der|Kurs|Kurse|class, course
+die|Umkleide|Umkleiden|changing room
+das|Handtuch|Handtücher|towel
+|dehnen||to stretch
+der|Muskel|Muskeln|muscle
+|dreimal pro Woche||three times a week
+|schwitzen||to sweat
+#13|A1 tekrar haftası|Wiederholung A1
+|wiederholen||to repeat, review
+|verstehen||to understand
+|Wie bitte?||Pardon?
+|langsam||slow, slowly
+|noch einmal||once more
+|Können Sie das buchstabieren?||Can you spell that?
+die|Frage|Fragen|question
+die|Antwort|Antworten|answer
+das|Wort|Wörter|word
+|üben||to practise
+|lernen||to learn
+der|Fehler|Fehler|mistake
+#14|Doktor|Beim Arzt
+der|Termin|Termine|appointment
+die|Krankenkasse|Krankenkassen|health insurance
+|krank||ill, sick
+die|Praxis|Praxen|doctor's practice
+die|Überweisung|Überweisungen|referral
+der|Arzt|Ärzte|doctor (m)
+die|Ärztin|Ärztinnen|doctor (f)
+die|Versichertenkarte|Versichertenkarten|insurance card
+der|Schmerz|Schmerzen|pain
+das|Wartezimmer|Wartezimmer|waiting room
+die|Untersuchung|Untersuchungen|examination
+|sich krankmelden||to call in sick
+der|Bauch|Bäuche|belly, stomach
+#15|Hava durumu|Das Wetter
+|sonnig||sunny
+|regnen||to rain
+|kalt||cold
+|warm||warm
+der|Schnee||snow
+das|Wetter||weather
+der|Regen||rain
+die|Sonne|Sonnen|sun
+der|Wind|Winde|wind
+|bewölkt||cloudy
+das|Gewitter|Gewitter|thunderstorm
+der|Grad|Grad|degree
+der|Regenschirm|Regenschirme|umbrella
+#16|Alışveriş ve giyim|Kleidung kaufen
+die|Größe|Größen|size
+|anprobieren||to try on
+die|Hose|Hosen|trousers
+das|Kleid|Kleider|dress
+|zu groß||too big
+die|Jacke|Jacken|jacket
+der|Schuh|Schuhe|shoe
+das|Hemd|Hemden|shirt
+der|Pullover|Pullover|sweater
+die|Umkleidekabine|Umkleidekabinen|fitting room
+|umtauschen||to exchange
+|passen||to fit
+der|Rock|Röcke|skirt
+#17|Yol tarifi|Nach dem Weg fragen
+|links||left
+|rechts||right
+|geradeaus||straight ahead
+|in der Nähe||nearby
+|weit||far
+die|Straße|Straßen|street
+die|Ecke|Ecken|corner
+die|Ampel|Ampeln|traffic light
+die|Kreuzung|Kreuzungen|intersection
+|gegenüber||opposite
+|neben||next to
+der|Weg|Wege|way, path
+|Wie komme ich zu ...?||How do I get to ...?
+#18|Restoran|Im Restaurant
+|reservieren||to reserve
+die|Speisekarte|Speisekarten|menu
+|vegetarisch||vegetarian
+|Stimmt so.||Keep the change.
+die|Vorspeise|Vorspeisen|starter
+das|Hauptgericht|Hauptgerichte|main course
+die|Nachspeise|Nachspeisen|dessert
+der|Kellner|Kellner|waiter
+die|Kellnerin|Kellnerinnen|waitress
+|bestellen||to order
+das|Getränk|Getränke|drink
+|Einen Tisch für zwei, bitte.||A table for two, please.
+#19|Duygular|Gefühle
+|glücklich||happy
+|traurig||sad
+|gestresst||stressed
+|nervös||nervous
+|entspannt||relaxed
+|wütend||angry
+|aufgeregt||excited
+|einsam||lonely
+die|Angst|Ängste|fear
+|sich freuen||to be glad; to look forward
+das|Gefühl|Gefühle|feeling
+|zufrieden||content, satisfied
+#20|İş ve okul|Arbeit und Studium
+das|Praktikum|Praktika|internship
+der|Werkstudent|Werkstudenten|working student
+die|Kollegin|Kolleginnen|colleague (f)
+die|Besprechung|Besprechungen|meeting
+die|Abschlussarbeit|Abschlussarbeiten|thesis
+die|Bewerbung|Bewerbungen|application
+der|Lebenslauf|Lebensläufe|CV
+das|Vorstellungsgespräch|Vorstellungsgespräche|job interview
+die|Firma|Firmen|company
+die|Universität|Universitäten|university
+die|Erfahrung|Erfahrungen|experience
+das|Gehalt|Gehälter|salary
+|sich bewerben||to apply
+#21|Telefon ve randevu|Telefonieren
+|anrufen||to call
+|zurückrufen||to call back
+|absagen||to cancel
+|verschieben||to postpone
+|Das passt.||That works.
+das|Handy|Handys|mobile phone
+die|Nummer|Nummern|number
+die|Nachricht|Nachrichten|message
+|erreichen||to reach
+|vereinbaren||to arrange
+|Auf Wiederhören!||Goodbye (on the phone)
+#22|Bürokrasi|Auf dem Amt
+das|Formular|Formulare|form
+|ausfüllen||to fill in
+die|Unterschrift|Unterschriften|signature
+der|Ausweis|Ausweise|ID card
+die|Anmeldung|Anmeldungen|registration
+die|Bescheinigung|Bescheinigungen|certificate
+das|Amt|Ämter|public office
+der|Antrag|Anträge|official application
+die|Frist|Fristen|deadline
+|unterschreiben||to sign
+der|Aufenthaltstitel|Aufenthaltstitel|residence permit
+die|Wartenummer|Wartenummern|queue number
+#23|Seyahat|Reisen
+der|Urlaub|Urlaube|holiday, vacation
+der|Flug|Flüge|flight
+das|Hotel|Hotels|hotel
+der|Koffer|Koffer|suitcase
+|buchen||to book
+der|Flughafen|Flughäfen|airport
+der|Reisepass|Reisepässe|passport
+die|Reise|Reisen|trip, journey
+das|Meer|Meere|sea
+der|Strand|Strände|beach
+|packen||to pack
+die|Sehenswürdigkeit|Sehenswürdigkeiten|sight, attraction
+#24|Arkadaşlar ve buluşma|Freunde treffen
+|sich treffen||to meet
+|Zeit haben||to have time
+|Lust haben||to feel like (doing)
+|vielleicht||maybe
+|gern||gladly, with pleasure
+der|Freund|Freunde|friend (m); boyfriend
+die|Freundin|Freundinnen|friend (f); girlfriend
+|einladen||to invite
+die|Party|Partys|party
+der|Geburtstag|Geburtstage|birthday
+|Hast du am Samstag Zeit?||Are you free on Saturday?
+|Bis später!||See you later!
+|zusammen||together
+#25|Geçmiş zaman (Perfekt) 1|Perfekt mit haben
+|Ich habe ... gemacht.||I did / I have done ...
+|letzte Woche||last week
+|gegessen (essen)||eaten
+|gesehen (sehen)||seen
+|gekauft (kaufen)||bought
+|gekocht (kochen)||cooked
+|gearbeitet (arbeiten)||worked
+|getrunken (trinken)||drunk
+|geschlafen (schlafen)||slept
+|gelesen (lesen)||read (past)
+|gelernt (lernen)||learned
+#26|Geçmiş zaman (Perfekt) 2|Perfekt mit sein
+|Ich bin ... gegangen.||I went ...
+|gefahren (fahren)||gone (by vehicle), driven
+|geflogen (fliegen)||flown
+|angekommen (ankommen)||arrived
+|geblieben (bleiben)||stayed
+|gekommen (kommen)||come
+|aufgestanden (aufstehen)||got up
+|eingeschlafen (einschlafen)||fallen asleep
+|gelaufen (laufen)||walked, run
+|umgezogen (umziehen)||moved (house)
+|passiert (passieren)||happened
+|gewesen (sein)||been
