@@ -118,7 +118,7 @@ function isHard(w) { return ["de", "en"].some(d => { const s = st(w, d); return 
 function minBox(w) { return Math.min(st(w, "de").b, st(w, "en").b); }
 
 // ================= Ses =================
-let voices = [];
+let voices = [], claudeTTS = null, speakTok = 0;
 function loadVoices() {
   try { voices = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)); } catch (e) { voices = []; }
   renderVoices();
@@ -129,7 +129,6 @@ function pickVoice() {
   return voices.find(v => v.name === want) || voices.find(v => /anna|petra|helena|katja|google deutsch/i.test(v.name)) || voices.find(v => v.lang === "de-DE") || voices[0] || null;
 }
 // Önce cihazın kendi sesi; cihazda Almanca ses yoksa ya da ses başlamazsa Claude sesi (sadece Claude içinde açılınca)
-let claudeTTS = null, speakTok = 0;
 try { window.claude && window.claude.use && window.claude.use("tts").then(t => { claudeTTS = t; }).catch(() => {}); } catch (e) {}
 const cleanTxt = t => String(t).replace(/\(.*?\)/g, "").replace(/…|\.\.\./g, " ").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/[„“‚‘"]/g, "").trim();
 function stopSpeak() { speakTok++; try { speechSynthesis.cancel(); } catch (e) {} try { claudeTTS && claudeTTS.stop(); } catch (e) {} }
