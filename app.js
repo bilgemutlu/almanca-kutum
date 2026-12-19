@@ -162,7 +162,7 @@ function speakDevice(t, opt, tok) {
   if (!voices.length) { voiceHelp(); return; } // Türkçe sesle yanlış okumaktansa hiç okuma
   try {
     const u = new SpeechSynthesisUtterance(t);
-    u.lang = "de-DE"; const v = (opt.male && voices.find(x => MALE.test(x.name))) || pickVoice(); if (v) u.voice = v;
+    u.lang = "de-DE"; const v = (opt.vname && voices.find(x => x.name === opt.vname)) || (opt.male && voices.find(x => MALE.test(x.name))) || pickVoice(); if (v) u.voice = v;
     u.rate = opt.rate || S.meta.set.rate || 0.9;
     if (opt.pitch) u.pitch = opt.pitch;
     let started = false;
@@ -898,7 +898,7 @@ setInterval(() => { if (document.visibilityState === "visible") Sync.run(); }, 1
 
 // ================= Yönlendirme =================
 // video.js için yardımcılar
-window.VAPI = { ICON, esc, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
+window.VAPI = { ICON, esc, vscore, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
   setRate: r => { S.meta.set.rate = r; S.meta.set.u = now(); save(); }, toStory: id => { BV.tab = "story"; renderChapter(id); } };
 function route() {
   const h = (location.hash || "#bugun").slice(1);

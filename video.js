@@ -39,11 +39,11 @@ const VID = (() => {
   }
   function fig(k) {
     const c = CH[k];
-    const legs = c.skirt
-      ? `<g class="legL"><rect x="-24" y="-150" width="17" height="150" rx="8" fill="#d8b8a0"/><ellipse cx="-16" cy="-4" rx="17" ry="9" fill="${c.shoe}"/></g>
-         <g class="legR"><rect x="7" y="-150" width="17" height="150" rx="8" fill="#d8b8a0"/><ellipse cx="16" cy="-4" rx="17" ry="9" fill="${c.shoe}"/></g>`
-      : `<g class="legL"><rect x="-26" y="-150" width="20" height="150" rx="9" fill="${c.pants}"/><ellipse cx="-17" cy="-4" rx="18" ry="9" fill="${c.shoe}"/></g>
-         <g class="legR"><rect x="6" y="-150" width="20" height="150" rx="9" fill="${c.pants}"/><ellipse cx="17" cy="-4" rx="18" ry="9" fill="${c.shoe}"/></g>`;
+    // Eklem noktaları: kalça (y -150), diz (-75), omuz (-284), dirsek, boyun (-300). Her eklem kendi (0,0) noktası etrafında döner.
+    const lc = c.skirt ? "#d8b8a0" : c.pants;
+    const leg = (x, cls) => `<g transform="translate(${x},-150)"><g class="thigh ${cls}"><rect x="-10" y="-4" width="20" height="84" rx="9" fill="${lc}"/>
+      <g transform="translate(0,76)"><g class="shin"><rect x="-10" y="-6" width="20" height="82" rx="9" fill="${lc}"/><g transform="translate(0,72)"><g class="foot"><path d="M-14,-6 Q-14,-14 0,-14 Q22,-14 24,-2 L24,4 L-14,4Z" fill="${c.shoe}"/></g></g></g></g></g></g>`;
+    const legs = leg(-15, "legL") + leg(15, "legR");
     const bottom = c.coat ? -96 : c.skirt ? -80 : -128;
     const body = `<path d="M-42,-292 Q-54,-200 -${c.coat ? 52 : 46},${bottom} L${c.coat ? 52 : 46},${bottom} Q54,-200 42,-292 Q0,-306 -42,-292Z" fill="${c.skirt ? c.top : c.top}"/>`
       + (c.skirt ? `<path d="M-46,-150 L-58,-78 L58,-78 L46,-150Z" fill="${c.pants}"/>` : "")
@@ -53,7 +53,8 @@ const VID = (() => {
       + (c.badge ? `<rect x="14" y="-262" width="22" height="14" rx="2" fill="#fff"/><path d="M-20,-296 L0,-270 L20,-296" stroke="rgba(0,0,0,.25)" stroke-width="3" fill="none"/>` : "")
       + (c.tag ? `<rect x="10" y="-258" width="28" height="12" rx="2" fill="#fff"/><path d="M-24,-296 L0,-276 L24,-296" fill="#fff"/>` : "")
       + (c.skirt ? `<path d="M-14,-296 L-10,-160 M14,-296 L10,-160" stroke="rgba(0,0,0,.18)" stroke-width="3"/><circle cx="-6" cy="-250" r="3" fill="#e8d2f2"/><circle cx="-6" cy="-215" r="3" fill="#e8d2f2"/>` : "");
-    const arm = (x, cls) => `<g class="${cls}"><rect x="${x}" y="-288" width="20" height="134" rx="10" fill="${c.top}"/><circle cx="${x + 10}" cy="-150" r="11" fill="${c.skin}"/></g>`;
+    const arm = (x, cls) => `<g transform="translate(${x},-282)"><g class="${cls}"><rect x="-10" y="-6" width="20" height="78" rx="10" fill="${c.top}"/>
+      <g transform="translate(0,66)"><g class="fore"><rect x="-9" y="-4" width="18" height="66" rx="9" fill="${c.top}"/><circle cx="0" cy="64" r="11" fill="${c.skin}"/></g></g></g></g>`;
     const face = `<g class="look"><g class="eyes"><ellipse cx="-17" cy="-352" rx="5.5" ry="7.5" fill="#2a1d1d"/><ellipse cx="17" cy="-352" rx="5.5" ry="7.5" fill="#2a1d1d"/><circle cx="-15" cy="-355" r="2" fill="#fff"/><circle cx="19" cy="-355" r="2" fill="#fff"/></g>
       <path d="M-27,-368 Q-17,-374 -8,-368 M8,-368 Q17,-374 27,-368" stroke="${c.hs === "bald" || c.hs === "bun" && c.hair === "#bdbdbd" ? "#888" : c.hair}" stroke-width="4" fill="none" stroke-linecap="round"/>
       ${c.glasses ? `<g fill="none" stroke="#555" stroke-width="3"><circle cx="-17" cy="-352" r="13"/><circle cx="17" cy="-352" r="13"/><line x1="-4" y1="-352" x2="4" y2="-352"/></g>` : ""}
@@ -62,17 +63,19 @@ const VID = (() => {
       <path class="mF" d="M-11,-318 Q0,-328 11,-318" stroke="#7a2a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
       <g class="mL"><path d="M-14,-328 Q0,-306 14,-328Z" fill="#7a2a2a"/></g>
       <ellipse class="mO" cx="0" cy="-322" rx="9" ry="8" fill="#7a2a2a"/></g>`;
-    return `<g class="ch" id="ch-${k}"><ellipse class="shadow" cx="0" cy="0" rx="62" ry="12" fill="rgba(0,0,0,.18)"/><g class="bob">
-      ${legs}${arm(-60, "armL")}${arm(40, "armR")}${body}
+    return `<g class="ch" id="ch-${k}"><ellipse class="shadow" cx="0" cy="0" rx="62" ry="12" fill="rgba(0,0,0,.18)"/><g class="flip"><g class="lean"><g class="bob">
+      ${arm(-50, "armL")}${legs}<g class="breath">${body}
       <rect x="-10" y="-314" width="20" height="26" fill="${c.skin}"/>
       ${c.scarf ? `<path d="M-30,-300 Q0,-284 30,-300 L28,-288 Q0,-272 -28,-288Z" fill="${c.scarf}"/><rect x="10" y="-292" width="16" height="56" rx="5" fill="${c.scarf}"/>` : ""}
+      <g transform="translate(0,-300)"><g class="head"><g transform="translate(0,300)">
       ${hair(c, "back")}
       <circle cx="-49" cy="-346" r="10" fill="${c.skin}"/><circle cx="49" cy="-346" r="10" fill="${c.skin}"/>
       <ellipse cx="0" cy="-350" rx="49" ry="52" fill="${c.skin}"/>
       ${c.beard ? `<path d="M-42,-340 Q-40,-292 0,-290 Q40,-292 42,-340 Q30,-312 0,-312 Q-30,-312 -42,-340Z" fill="${c.hair}"/>` : ""}
       ${face}${hair(c, "front")}
       ${k === "elif" ? `<circle cx="-48" cy="-328" r="4" fill="#ffd54f"/>` : ""}
-    </g></g>`;
+      </g></g></g></g>${arm(50, "armR")}
+    </g></g></g></g>`;
   }
   const dog = `<g class="ch" id="ch-bello"><ellipse cx="0" cy="0" rx="46" ry="8" fill="rgba(0,0,0,.18)"/><g class="bob">
     <g class="legL"><rect x="-30" y="-46" width="11" height="46" rx="5" fill="#a0703f"/></g><g class="legR"><rect x="18" y="-46" width="11" height="46" rx="5" fill="#a0703f"/></g>
@@ -288,35 +291,109 @@ const VID = (() => {
   };
 
   // ---------- Oynatıcı ----------
-  let V = null; // { id, lines, i, playing, tok, el }
+  let V = null;
   const FX_ALL = ["fridge", "cup", "list", "scale", "feta", "bottle", "belt", "beep", "pile", "price", "bag", "pan", "bell", "bread"];
   const q = s => V.el.querySelector(s);
+  const rate = () => A().S().meta.set.rate || .9;
+  const PEOPLE = k => k !== "wagen" && k !== "bello";
   function audioMode() {
     if (V.mute) return "silent";
     if (A().tts()) return "claude";
     if ("speechSynthesis" in window && A().voices().length) return "device";
     return "silent";
   }
+
+  // ---------- Karakter sesleri (cihaz sesleri) ----------
+  const FEM = /anna|petra|helena|katja|marlene|vicki|amala|seraphina|sandy|shelley|grandma|hedda|elke|louisa|tanja|google deutsch|female|weiblich|frau/i;
+  const MALV = /markus|yannick|viktor|martin|daniel|hans|stefan|conrad|klaus|helmut|killian|florian|ralf|bernd|eddy|reed|rocko|grandpa|\bflo\b|\bmale\b|männlich/i;
+  const NOVEL = /eddy|reed|rocko|grandpa|grandma|sandy|shelley|\bflo\b/i;
+  const gender = v => FEM.test(v.name) ? "f" : MALV.test(v.name) ? "m" : "?";
+  const MCH = ["jonas", "mit", "mann"], FCH = ["elif", "marta", "kasse", "huber", "frau"];
+  const savedCV = () => { try { return JSON.parse(localStorage.getItem("ak.cv") || "{}"); } catch (e) { return {}; } };
+  function cast() {
+    const vs = A().voices(), sv = savedCV();
+    const vq = v => A().vscore(v) + (NOVEL.test(v.name) ? 45 : 0);
+    const sorted = [...vs].sort((a, b) => vq(b) - vq(a));
+    const m = sorted.filter(v => gender(v) === "m"), f = sorted.filter(v => gender(v) !== "m");
+    const out = {};
+    const pick = (k, pool, n) => { const s = sv[k] && vs.find(v => v.name === sv[k]); return s || pool[n % Math.max(1, pool.length)] || sorted[0] || null; };
+    MCH.forEach((k, n) => out[k] = pick(k, m.length ? m : f, n));
+    const OLD = /grandma/i, fy = f.filter(v => !OLD.test(v.name));
+    FCH.forEach((k, n) => out[k] = pick(k, k === "huber" && f.some(v => OLD.test(v.name)) ? f.filter(v => OLD.test(v.name)) : fy.length ? fy : f.length ? f : sorted, n));
+    out.narr = pick("narr", f.filter(v => !NOVEL.test(v.name)).concat(sorted), 0);
+    out._noMale = !m.length;
+    return out;
+  }
+  function voiceOpt(k, l) {
+    const c = CH[k], o = { rate: rate(), cv: c.cv };
+    if (audioMode() === "device") {
+      const v = (V.cast || (V.cast = cast()))[k];
+      if (v) o.vname = v.name;
+      const isM = v && gender(v) === "m";
+      o.pitch = v && NOVEL.test(v.name) ? 1 : c.male ? (isM ? { jonas: 1, mit: .92, mann: .85 }[k] : .5) : c.pitch;
+    } else o.pitch = c.pitch;
+    // tonlama: heyecan, hüzün, soru
+    if (/!$/.test(l.de.trim()) || l.m === "laugh") { o.pitch *= 1.07; o.rate *= 1.05; }
+    if (l.m === "sad") { o.pitch *= .93; o.rate *= .88; }
+    if (/\?$/.test(l.de.trim())) o.pitch *= 1.03;
+    o.pitch = Math.max(.1, Math.min(2, o.pitch));
+    return o;
+  }
+
+  // ---------- Hareket ----------
+  function tf(g) {
+    const s = g._sc || 1, flipSelf = !PEOPLE(g.id.slice(3));
+    g.style.transform = `translate(${g._x}px,${GY}px) scale(${flipSelf && g._f === "l" ? -s : s},${s})`;
+  }
+  function setFace(g, f) {
+    g._f = f;
+    if (PEOPLE(g.id.slice(3))) g.classList.toggle("fl", f === "l"); else tf(g);
+  }
   function place(k, x, face, layer, instant) {
-    const g = q("#ch-" + k); if (!g) return;
-    const c = CH[k] || {}, sc = c.sc || 1;
+    const g = q("#ch-" + k); if (!g) return 0;
+    g._sc = (CH[k] || {}).sc || 1;
     const lay = q(layer === "b" ? "#v-back" : "#v-front");
     if (g.parentNode !== lay) lay.appendChild(g);
-    const old = g._x;
-    if (instant) g.classList.add("jump");
-    g.style.transform = `translate(${x}px,${GY}px) scale(${face === "l" && (k === "wagen" || k === "bello") ? -sc : sc},${sc})`;
-    g.classList.toggle("lookL", face === "l"); g.classList.toggle("lookR", face === "r");
-    g.classList.remove("hide"); g._x = x;
-    if (instant) { g.getBoundingClientRect(); g.classList.remove("jump"); }
-    else if (old !== undefined && old !== x) { g.classList.add("walk"); clearTimeout(g._wt); g._wt = setTimeout(() => g.classList.remove("walk"), 1400); return true; }
-    return false;
+    const old = g._x, dist = old === undefined ? 0 : Math.abs(x - old);
+    const walking = !instant && dist > 4;
+    clearTimeout(g._wt);
+    g.classList.remove("hide");
+    if (!walking) {
+      g.classList.add("jump"); g._x = x; setFace(g, face); tf(g); g.getBoundingClientRect(); g.classList.remove("jump", "walk");
+      return 0;
+    }
+    const dur = Math.max(.8, dist / (k === "bello" ? 340 : 250)) / Math.max(.8, rate() / .9);
+    g.style.transitionDuration = dur + "s, .35s";
+    setFace(g, x < old ? "l" : "r");
+    g._x = x; g.classList.add("walk"); tf(g);
+    g._wt = setTimeout(() => { g.classList.remove("walk"); setFace(g, face); }, dur * 1000);
+    return dur;
   }
+  function applyMoves(l, instant) {
+    let d = 0;
+    Object.entries(l.p || {}).forEach(([k, [x, f, lay]]) => { const g = q("#ch-" + k); const isBack = g && g.parentNode && g.parentNode.id === "v-back"; d = Math.max(d, place(k, x, f, lay || (isBack ? "b" : "f"), instant)); });
+    return d;
+  }
+  // Konuşana dönsünler; konuşan da en yakın kişiye baksın
+  function faceSpeaker(l) {
+    if (l.w === "narr") return;
+    const sp = q("#ch-" + l.w); if (!sp || sp._x === undefined) return;
+    const vis = [...q("#v-chars").querySelectorAll(".ch")].filter(g => !g.classList.contains("hide") && g._x > -100 && g._x < 1700 && PEOPLE(g.id.slice(3)) && !g.classList.contains("walk"));
+    const moved = l.p || {};
+    vis.forEach(g => { if (g === sp || moved[g.id.slice(3)]) return; if (Math.abs(g._x - sp._x) > 8) setFace(g, sp._x < g._x ? "l" : "r"); });
+    if (!moved[l.w]) {
+      const others = vis.filter(g => g !== sp).sort((a, b) => Math.abs(a._x - sp._x) - Math.abs(b._x - sp._x));
+      if (others[0] && Math.abs(others[0]._x - sp._x) > 8) setFace(sp, others[0]._x < sp._x ? "l" : "r");
+    }
+  }
+
+  // ---------- Sahne ----------
   function setScene(sid) {
     const sc = SCENES[sid];
     q("#v-bg").innerHTML = sc.bg(); q("#v-fg").innerHTML = sc.fg();
     const stg = q(".vstage"); FX_ALL.forEach(f => stg.classList.remove("fx-" + f));
     for (let n = 1; n <= 3; n++) stg.classList.remove("fill" + n);
-    q("#v-chars").querySelectorAll(".ch").forEach(g => { g.classList.add("hide", "jump"); g._x = undefined; g.className.baseVal = "ch hide jump" + (g.id === "ch-wagen" ? " cart" : ""); });
+    q("#v-chars").querySelectorAll(".ch").forEach(g => { clearTimeout(g._wt); g._x = undefined; g.setAttribute("class", "ch hide" + (g.id === "ch-wagen" ? " cart" : "")); g.style.transitionDuration = ""; });
     Object.entries(sc.cast).forEach(([k, [x, f, l]]) => place(k, x, f, l, true));
     q("#v-diary").hidden = true; q("#v-diary").innerHTML = "";
     V.scene = sid;
@@ -328,33 +405,53 @@ const VID = (() => {
     (l.fx || "").split(" ").filter(Boolean).forEach(f => stg.classList.add("fx-" + f));
     if (l.fill) for (let n = 1; n <= 3; n++) stg.classList.toggle("fill" + n, n <= l.fill);
   }
-  function applyMoves(l, instant) {
-    let moved = false;
-    Object.entries(l.p || {}).forEach(([k, [x, f, lay]]) => { const g = q("#ch-" + k); const isBack = g && g.parentNode && g.parentNode.id === "v-back"; if (place(k, x, f, lay || (isBack ? "b" : "f"), instant)) moved = true; });
-    return moved;
-  }
-  // Belirli bir repliğe atla: sahneyi baştan kur, önceki replikleri sessizce uygula
   function seek(i) {
     const lines = V.lines; i = Math.max(0, Math.min(lines.length - 1, i));
     const sid = lines[i].s; let st = i; while (st > 0 && lines[st - 1].s === sid) st--;
     setScene(sid);
     for (let j = st; j < i; j++) { applyMoves(lines[j], true); applyFx(lines[j]); if (lines[j].diary) addDiary(lines[j]); }
-    V.i = i; showLine(null); progress();
+    V.i = i; V.lineT = null; showLine(null); progress();
   }
   function addDiary(l) { const d = q("#v-diary"); d.hidden = false; const p = document.createElement("p"); p.textContent = l.de; d.appendChild(p); }
-  function progress() { q("#vprog i").style.width = (V.i / (V.lines.length - 1) * 100) + "%"; q("#vcount").textContent = (V.i + 1) + " / " + V.lines.length; }
-  function clearTalk() { q("#v-chars").querySelectorAll(".talk,.sad,.laugh").forEach(g => g.classList.remove("talk", "sad", "laugh")); }
+
+  // ---------- Zaman çizelgesi (sardırma) ----------
+  function timeline() {
+    const r = rate();
+    V.d = V.lines.map((l, i) => (900 + 75 * l.de.length) / r + 650 / r + (l.p ? 900 : 0) + (i === 0 || V.lines[i - 1].s !== l.s ? 2300 : 0));
+    V.t0 = []; let t = 0; V.d.forEach((d, i) => { V.t0[i] = t; t += d; }); V.total = t;
+    const sk = q("#vseek"); sk.max = Math.round(t); sk.step = 100;
+    q("#vticks").innerHTML = V.lines.map((l, i) => i > 0 && V.lines[i - 1].s !== l.s ? `<i style="left:${V.t0[i] / t * 100}%"></i>` : "").join("");
+  }
+  const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const lineAt = t => { let i = 0; while (i < V.lines.length - 1 && V.t0[i + 1] <= t) i++; return i; };
+  function progress(tms) {
+    if (!V || V.drag) return;
+    const t = tms !== undefined ? tms : V.t0[V.i];
+    q("#vseek").value = t;
+    q("#vseek").style.setProperty("--p", (t / V.total * 100) + "%");
+    q("#vcount").textContent = fmt(t) + " / " + fmt(V.total);
+  }
+  function tick() {
+    if (!V) return;
+    if (V.playing && V.lineT) progress(V.t0[V.i] + Math.min(performance.now() - V.lineT, V.d[V.i] - 80));
+    V.raf = requestAnimationFrame(tick);
+  }
+
+  // ---------- Konuşma ----------
+  const GEST = ["g1", "g2", "g3", "g4"];
+  function clearTalk() { q("#v-chars").querySelectorAll(".ch").forEach(g => g.classList.remove("talk", "sad", "laugh", ...GEST)); }
+  function subHTML(l) { const c = CH[l.w], e = A().esc; return `<div class="de">${c.name ? `<b style="color:${c.col}">${e(c.name)}:</b> ` : ""}${e(l.de)}</div>` + (V.en ? `<div class="en">${e(l.en)}</div>` : ""); }
   function showLine(l) {
     clearTalk();
     const bub = q("#vbub"), cap = q("#vcap"), sub = q("#vsub");
     bub.hidden = true; cap.hidden = true;
     if (!l) { sub.innerHTML = ""; return; }
     const c = CH[l.w];
-    sub.innerHTML = `<div class="de">${c.name ? `<b style="color:${c.col}">${A().esc(c.name)}:</b> ` : ""}${A().esc(l.de)}</div>` + (V.en ? `<div class="en">${A().esc(l.en)}</div>` : "");
+    sub.innerHTML = subHTML(l);
     if (l.all) q("#v-chars").querySelectorAll(".ch").forEach(g => g.classList.add("laugh"));
     if (l.w === "narr") { cap.textContent = l.de; cap.hidden = false; return; }
     const g = q("#ch-" + l.w); if (!g) return;
-    g.classList.add("talk"); if (l.m) g.classList.add(l.m);
+    g.classList.add("talk", GEST[(V.i * 7 + l.de.length) % 4]); if (l.m) g.classList.add(l.m);
     if (l.diary) addDiary(l);
     const x = g._x, top = GY - 430 * (c.sc || 1);
     bub.innerHTML = `<small style="color:${c.col}">${A().esc(c.name)}</small>${A().esc(l.de)}`;
@@ -362,34 +459,34 @@ const VID = (() => {
     bub.style.left = left + "%"; bub.style.bottom = ((900 - top) / 900 * 100 + 2) + "%";
     bub.style.setProperty("--tail", (50 + (x / 1600 * 100 - left) * 3) + "%");
     bub.style.borderColor = c.col;
-    bub.hidden = l.diary ? true : false;
+    bub.hidden = !!l.diary;
   }
   function speakLine(l, done) {
-    const tok = V.tok, rate = A().S().meta.set.rate || .9;
-    const est = (900 + 75 * l.de.length) / rate;
-    let fin = false;
-    const next = () => { if (fin || tok !== V.tok) return; fin = true; clearTimeout(safety); setTimeout(() => { if (tok === V.tok) done(); }, 650 / rate); };
-    const mode = audioMode();
-    if (mode === "silent") { var safety = setTimeout(next, est + 600); V.timers.push(safety); return; }
-    const c = CH[l.w];
-    var safety = setTimeout(next, est * 2.4 + 4000); V.timers.push(safety);
-    A().speak(l.de, { rate, end: next, fail: () => { V.silentHint = true; hint(); clearTimeout(safety); safety = setTimeout(next, est); V.timers.push(safety); }, pitch: c.pitch, cv: c.cv, male: c.male });
+    const tok = V.tok, r = rate();
+    const est = (900 + 75 * l.de.length) / r;
+    let fin = false, safety;
+    const next = () => { if (fin || tok !== V.tok) return; fin = true; clearTimeout(safety); V.timers.push(setTimeout(() => { if (tok === V.tok) done(); }, 650 / r)); };
+    if (audioMode() === "silent") { safety = setTimeout(next, est + 600); V.timers.push(safety); return; }
+    safety = setTimeout(next, est * 2.4 + 4000); V.timers.push(safety);
+    const o = voiceOpt(l.w, l);
+    A().speak(l.de, Object.assign(o, { end: next, fail: () => { V.silentHint = true; hint(); clearTimeout(safety); safety = setTimeout(next, est); V.timers.push(safety); } }));
   }
   function step() {
     if (!V || !V.playing) return;
     const l = V.lines[V.i], tok = V.tok;
+    V.lineT = performance.now();
     const go = () => {
       if (tok !== V.tok) return;
-      const moved = applyMoves(l, false); applyFx(l);
+      const d = applyMoves(l, false); applyFx(l);
       const talk = () => {
         if (tok !== V.tok) return;
-        showLine(l); progress();
+        faceSpeaker(l); showLine(l);
         speakLine(l, () => {
           if (V.i >= V.lines.length - 1) return finish();
           V.i++; step();
         });
       };
-      if (moved) V.timers.push(setTimeout(talk, 1350)); else talk();
+      if (d) V.timers.push(setTimeout(talk, d * 1000 + 120)); else talk();
     };
     if (V.scene !== l.s) {
       const cur = q("#vcurtain"); cur.classList.add("on");
@@ -400,7 +497,7 @@ const VID = (() => {
     } else go();
   }
   function finish() {
-    V.playing = false; showLine(null); clearTalk(); ctl();
+    V.playing = false; showLine(null); clearTalk(); ctl(); progress(V.total);
     const cur = q("#vcurtain"); cur.classList.add("on");
     cur.innerHTML = `<div><small>Kapitel ${V.id}</small>Ende<div class="row" style="justify-content:center;margin-top:16px;gap:10px"><button class="btn" type="button" id="vagain">Watch again</button><button class="btn ghost" type="button" id="vread">Read the story</button></div></div>`;
     q("#vagain").addEventListener("click", () => { cur.classList.remove("on"); seek(0); play(); });
@@ -410,25 +507,47 @@ const VID = (() => {
   function play() {
     if (!V) return; halt(); V.playing = true; q("#vbig").hidden = true;
     const cur = q("#vcurtain"); if (cur.querySelector("#vagain")) { cur.classList.remove("on"); seek(0); }
-    if (audioMode() === "silent") hint();
-    ctl(); step();
+    hint(); ctl(); step();
   }
-  function pause() { if (!V) return; halt(); V.playing = false; clearTalk(); q("#v-chars").querySelectorAll(".walk").forEach(g => g.classList.remove("walk")); ctl(); }
-  function go(i) { const was = V.playing; pause(); q("#vcurtain").classList.remove("on"); seek(i); if (was) play(); else showLine(V.lines[V.i]); }
-  function sceneStart(dir) {
-    const ls = V.lines; let i = V.i;
-    if (dir < 0) { let st = i; while (st > 0 && ls[st - 1].s === ls[i].s) st--; if (st === i || i - st < 2) { st = st - 1; if (st < 0) st = 0; while (st > 0 && ls[st - 1].s === ls[st].s) st--; } return st; }
-    while (i < ls.length - 1 && ls[i].s === ls[V.i].s) i++; return i;
+  function pause() {
+    if (!V) return; halt(); V.playing = false; clearTalk();
+    q("#v-chars").querySelectorAll(".walk").forEach(g => { g.classList.remove("walk"); clearTimeout(g._wt); });
+    ctl();
+  }
+  function go(i, keep) {
+    const was = keep !== undefined ? keep : V.playing; pause(); q("#vcurtain").classList.remove("on"); q("#vbig").hidden = true;
+    seek(i); if (was) play(); else showLine(V.lines[V.i]);
   }
   function hint() {
     const h = q("#vhint"); if (!h) return;
-    h.hidden = false;
-    h.innerHTML = V.mute ? "Sound is off: the video plays with subtitles only." : `Bu cihazda Almanca ses bulunamadı, video sadece altyazıyla oynuyor. <button type="button" class="linkb" id="vhelp">Almanca ses nasıl yüklenir?</button>`;
+    const mode = audioMode();
+    let t = "";
+    if (V.mute) t = "Sound is off: the video plays with subtitles only.";
+    else if (mode === "silent" && V.playing) t = `Bu cihazda Almanca ses bulunamadı, video sadece altyazıyla oynuyor. <button type="button" class="linkb" id="vhelp">Almanca ses nasıl yüklenir?</button>`;
+    else if (mode === "device" && cast()._noMale) t = `Bu cihazda Almanca <b>erkek</b> sesi yok, bu yüzden Jonas ve diğer erkekler kalınlaştırılmış bir kadın sesiyle konuşuyor. ${MALE_HELP}`;
+    else if (mode === "claude") t = "Claude önizlemesinde Claude'un kendi sesleri kullanılıyor ve Almancada bu sesler birbirine çok benzeyebiliyor. Her karaktere ayrı erkek ve kadın sesi için videoyu asıl sitede aç.";
+    h.hidden = !t; h.innerHTML = t;
     const b = q("#vhelp"); b && b.addEventListener("click", () => A().voiceHelp());
   }
+  const MALE_HELP = "Mac'te eklemek için: Sistem Ayarları → Erişilebilirlik → Sesli İçerik → Sistem sesi yanındaki ⓘ → Sesleri Yönet → <b>Almanca</b> → <b>Markus</b>, <b>Yannick</b> veya <b>Viktor</b>'u indir (varsa Premium/Gelişmiş sürümünü). iPhone'da: Ayarlar → Erişilebilirlik → Sesli İçerik → Sesler → Almanca. Sonra tarayıcıyı tamamen kapatıp yeniden aç.";
   function ctl() {
     q("#vplay").innerHTML = V.playing ? A().ICON.pause : A().ICON.play;
     q("#vplay").setAttribute("aria-label", V.playing ? "Pause" : "Play");
+  }
+  // ---------- Ses seçme paneli ----------
+  function voicePanel() {
+    const box = q("#vvlist"), mode = audioMode();
+    if (mode !== "device") { box.innerHTML = `<p class="muted" style="margin:6px 0">${mode === "claude" ? "Claude önizlemesinde ses seçilemiyor. Asıl sitede (cihazının sesleriyle) her karakter için ses seçebilirsin." : "Bu cihazda Almanca ses yok."}</p>`; return; }
+    V.cast = cast(); const vs = A().voices(), sv = savedCV(), e = A().esc;
+    const ks = ["narr", ...FCH, ...MCH];
+    box.innerHTML = ks.map(k => { const c = CH[k], cur = V.cast[k];
+      return `<div class="vvrow"><span style="color:${c.col}">${e(c.name || "Anlatıcı")}${c.male ? " ♂" : k === "narr" ? "" : " ♀"}</span>
+        <select data-k="${k}" aria-label="${e(c.name || "Anlatıcı")} sesi"><option value="">Otomatik${cur ? " (" + e(cur.name) + ")" : ""}</option>${vs.map(v => `<option value="${e(v.name)}" ${sv[k] === v.name ? "selected" : ""}>${e(v.name)}${gender(v) === "m" ? " ♂" : gender(v) === "f" ? " ♀" : ""}</option>`).join("")}</select>
+        <button class="icon" type="button" data-t="${k}" aria-label="Dene">${A().ICON.spk}</button></div>`; }).join("")
+      + (V.cast._noMale ? `<p class="muted" style="margin:8px 0 0">${MALE_HELP}</p>` : "");
+    box.querySelectorAll("select").forEach(sel => sel.addEventListener("change", () => { const o = savedCV(); if (sel.value) o[sel.dataset.k] = sel.value; else delete o[sel.dataset.k]; localStorage.setItem("ak.cv", JSON.stringify(o)); V.cast = null; voicePanel(); }));
+    const SAMPLE = { narr: "Es ist Freitagabend.", elif: "Ich kenne den Supermarkt noch nicht.", marta: "Wir brauchen alles!", kasse: "Brauchen Sie eine Tüte?", huber: "Grüß Gott! Hier riecht es so gut.", frau: "Guten Morgen!", jonas: "Ohne Kaffee lebe ich nicht!", mit: "Die Zwiebeln sind dort hinten.", mann: "Keine Sorge. Das passiert allen." };
+    box.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { pause(); const k = b.dataset.t; A().speak(SAMPLE[k], voiceOpt(k, { de: SAMPLE[k] })); }));
   }
   function mount(el, id) {
     stop();
@@ -436,46 +555,65 @@ const VID = (() => {
     V = { id, lines, i: 0, playing: false, tok: 0, timers: [], el, en: false, mute: false, scene: null };
     const order = [...new Set(lines.map(l => l.s))];
     const chars = [...new Set(order.flatMap(s => Object.keys(SCENES[s].cast)))];
+    const e = A().esc, I = A().ICON;
     el.innerHTML = `<div class="vwrap" id="vwrap">
       <div class="vstage" id="vstage">
         <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="v-bg"></g><g id="v-chars"><g id="v-back">${chars.map(k => k === "wagen" ? cart : k === "bello" ? dog : fig(k)).join("")}</g><g id="v-fg"></g><g id="v-front"></g></g></svg>
         <div class="vcap" id="vcap" hidden></div><div class="vbub" id="vbub" hidden></div><div class="vdiary" id="v-diary" hidden></div>
         <div class="vcurtain" id="vcurtain"></div>
-        <button class="vbig" id="vbig" type="button" aria-label="Play">${A().ICON.play}<span>Kapitel ${id} · ${A().esc((STORIES.find(s => s.id === id) || {}).title || "")}</span></button>
+        <button class="vbig" id="vbig" type="button" aria-label="Play">${I.play}<span>Kapitel ${id} · ${e((STORIES.find(s => s.id === id) || {}).title || "")}</span></button>
       </div>
-      <div class="vprog" id="vprog"><i></i></div>
+      <div class="vseekw"><input type="range" class="vseek" id="vseek" min="0" value="0" aria-label="Seek"><div class="vticks" id="vticks"></div><output class="vtip" id="vtip" hidden></output></div>
       <div class="vsub" id="vsub" aria-live="polite"></div>
       <div class="vctl">
-        <button class="icon" id="vprev" type="button" aria-label="Previous line">${A().ICON.prev || "‹"}</button>
-        <button class="icon" id="vplay" type="button" aria-label="Play">${A().ICON.play}</button>
-        <button class="icon" id="vnext" type="button" aria-label="Next line">${A().ICON.next || "›"}</button>
-        <span class="muted" id="vcount" style="font-size:13px;min-width:54px"></span>
-        <div class="chips" id="vrates">${[[0.65, "Slow"], [0.85, "Medium"], [1, "Normal"]].map(([r, n]) => `<button class="chip" type="button" data-r="${r}" aria-pressed="${Math.abs((A().S().meta.set.rate || .9) - r) < .08}">${n}</button>`).join("")}</div>
+        <button class="icon" id="vprev" type="button" aria-label="Previous line">${I.prev}</button>
+        <button class="icon" id="vplay" type="button" aria-label="Play">${I.play}</button>
+        <button class="icon" id="vnext" type="button" aria-label="Next line">${I.next}</button>
+        <span class="muted" id="vcount" style="font-size:13px;min-width:78px;font-variant-numeric:tabular-nums"></span>
+        <div class="chips" id="vrates">${[[0.65, "Slow"], [0.85, "Medium"], [1, "Normal"]].map(([r, n]) => `<button class="chip" type="button" data-r="${r}" aria-pressed="${Math.abs(rate() - r) < .08}">${n}</button>`).join("")}</div>
         <label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="ven" style="width:20px;height:20px"> English</label>
         <label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="vmute" style="width:20px;height:20px"> Mute</label>
-        <button class="icon" id="vfs" type="button" aria-label="Full screen" style="margin-left:auto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button class="icon" id="vfs" type="button" aria-label="Full screen" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
-      <div class="chips vchips" id="vchips">${order.map((s, n) => `<button class="chip" type="button" data-s="${s}">${n + 1}. ${A().esc(SCENES[s].st.split(":")[0])}</button>`).join("")}</div>
+      <div class="chips vchips" id="vchips">${order.map((s, n) => `<button class="chip" type="button" data-s="${s}">${n + 1}. ${e(SCENES[s].st.split(":")[0])}</button>`).join("")}</div>
       <p class="vhint" id="vhint" hidden></p>
+      <details class="vvoices" id="vvoices"><summary>Karakter sesleri</summary><div id="vvlist"></div></details>
     </div>`;
-    seek(0); showLine(null);
+    timeline(); seek(0); showLine(null); hint();
+    V.raf = requestAnimationFrame(tick);
     q("#vbig").addEventListener("click", play);
     q("#vplay").addEventListener("click", () => V.playing ? pause() : play());
     q("#vprev").addEventListener("click", () => go(V.i - 1));
     q("#vnext").addEventListener("click", () => go(V.i + 1));
-    q("#vchips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const i = V.lines.findIndex(l => l.s === b.dataset.s); pause(); q("#vcurtain").classList.remove("on"); seek(i); play(); }));
-    q("#vrates").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { A().setRate(+b.dataset.r); q("#vrates").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); }));
-    q("#ven").addEventListener("change", e => { V.en = e.target.checked; if (V.playing || q("#vsub").textContent) showLineText(); });
-    q("#vmute").addEventListener("change", e => { V.mute = e.target.checked; if (V.mute) { A().stopSpeak(); hint(); } else q("#vhint").hidden = !V.silentHint; if (V.playing) { pause(); play(); } });
+    // Sardırma: sürüklerken önizleme, bırakınca o ana git
+    const sk = q("#vseek"), tip = q("#vtip");
+    const preview = () => {
+      const t = +sk.value, i = lineAt(t), l = V.lines[i];
+      V.drag = true; sk.style.setProperty("--p", (t / V.total * 100) + "%");
+      q("#vcount").textContent = fmt(t) + " / " + fmt(V.total);
+      tip.hidden = false; tip.style.left = (t / V.total * 100) + "%";
+      tip.textContent = fmt(t) + " · " + SCENES[l.s].st.split(":")[0];
+      q("#vsub").innerHTML = subHTML(l);
+    };
+    const commit = () => { if (!V.drag) return; V.drag = false; tip.hidden = true; const t = +sk.value, i = lineAt(t); go(i, V.playing || V.wasPlaying); V.wasPlaying = false; };
+    sk.addEventListener("pointerdown", () => { V.wasPlaying = V.playing; });
+    sk.addEventListener("input", preview);
+    sk.addEventListener("change", commit);
+    sk.addEventListener("pointerup", () => setTimeout(commit, 0));
+    sk.addEventListener("keyup", commit);
+    q("#vchips").querySelectorAll("button").forEach(b => b.addEventListener("click", () => go(V.lines.findIndex(l => l.s === b.dataset.s), true)));
+    q("#vrates").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { A().setRate(+b.dataset.r); q("#vrates").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); timeline(); progress(); }));
+    q("#ven").addEventListener("change", ev => { V.en = ev.target.checked; if (q("#vsub").textContent) q("#vsub").innerHTML = subHTML(V.lines[V.i]); });
+    q("#vmute").addEventListener("change", ev => { V.mute = ev.target.checked; if (V.mute) A().stopSpeak(); hint(); if (V.playing) { pause(); play(); } });
+    q("#vvoices").addEventListener("toggle", () => { if (q("#vvoices").open) voicePanel(); });
     q("#vfs").addEventListener("click", () => {
       const w = q("#vwrap");
       if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else if (w.requestFullscreen) w.requestFullscreen().catch(() => w.classList.toggle("vfull"));
       else if (w.webkitRequestFullscreen) w.webkitRequestFullscreen(); else w.classList.toggle("vfull");
     });
-    q("#vstage").addEventListener("click", e => { if (e.target.closest("button")) return; if (!q("#vbig").hidden) return; V.playing ? pause() : play(); });
+    q("#vstage").addEventListener("click", ev => { if (ev.target.closest("button")) return; if (!q("#vbig").hidden) return; V.playing ? pause() : play(); });
   }
-  function showLineText() { const l = V.lines[V.i], c = CH[l.w]; q("#vsub").innerHTML = `<div class="de">${c.name ? `<b style="color:${c.col}">${A().esc(c.name)}:</b> ` : ""}${A().esc(l.de)}</div>` + (V.en ? `<div class="en">${A().esc(l.en)}</div>` : ""); }
-  function stop() { if (!V) return; halt(); V = null; }
+  function stop() { if (!V) return; halt(); cancelAnimationFrame(V.raf); V = null; }
   return { has: id => !!VIDEOS[id], mount, stop, _lines: VIDEOS };
 })();
