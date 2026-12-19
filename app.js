@@ -124,10 +124,31 @@ function loadVoices() {
   renderVoices();
 }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+// Almanca sesleri kaliteye göre sırala: Premium/Gelişmiş > Anna, Petra… > diğerleri; şaka sesleri (Eddy, Grandma…) en sona
+function vscore(v) {
+  const n = v.name;
+  let sc = 0;
+  if (/premium/i.test(n)) sc += 50; if (/enhanced|erweitert|gelişmiş|verbessert/i.test(n)) sc += 40;
+  if (/anna|petra|helena|katja|markus|yannick|viktor|martin/i.test(n)) sc += 20;
+  if (/google deutsch/i.test(n)) sc += 15;
+  if (/microsoft .*online/i.test(n)) sc += 30;
+  if (/eddy|flo|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|zarvox|trinoids|whisper|jester|organ|superstar|ralph|fred|junior|kathy/i.test(n)) sc -= 60;
+  if (v.lang === "de-DE") sc += 5;
+  if (v.localService) sc += 3;
+  return sc;
+}
 function pickVoice() {
   const want = LS.get("ak.voice", "");
-  return voices.find(v => v.name === want) || voices.find(v => /anna|petra|helena|katja|google deutsch/i.test(v.name)) || voices.find(v => v.lang === "de-DE") || voices[0] || null;
+  return voices.find(v => v.name === want) || [...voices].sort((a, b) => vscore(b) - vscore(a))[0] || null;
 }
+const VOICE_HELP = `<h2>Almanca ses yüklü değil</h2>
+<p>Bu cihazda Almanca bir ses olmadığı için okuma Türkçe sesle yapılıyordu, bu yüzden telaffuz yanlıştı. Ücretsiz bir Almanca ses indirmen yeterli, sonra internetsiz de doğru telaffuzla okur:</p>
+<p><b>Mac:</b> Sistem Ayarları → Erişilebilirlik → Sesli İçerik → "Sistem sesi" yanındaki <b>ⓘ / Sesleri Yönet</b> → <b>Almanca</b> → <b>Anna (Premium)</b> veya <b>Anna (Gelişmiş)</b> yanındaki indir simgesi. Sonra tarayıcıyı tamamen kapatıp yeniden aç.</p>
+<p><b>iPhone / iPad:</b> Ayarlar → Erişilebilirlik → Sesli İçerik → Sesler → <b>Almanca</b> → <b>Anna (Gelişmiş)</b> indir. Sonra uygulamayı kapatıp yeniden aç.</p>
+<p><b>Android:</b> Ayarlar → Sistem → Diller → Metin okuma çıkışı → Google → Ses verilerini yükle → <b>Almanca</b>.</p>
+<p class="muted">İndirdikten sonra Ayarlar'daki "Almanca ses" listesinden en doğal geleni seçebilirsin.</p>
+<div class="row" style="justify-content:flex-end"><button class="btn" type="button" id="vh-x">Tamam</button></div>`;
+function voiceHelp() { openDlg(VOICE_HELP, () => $("vh-x").addEventListener("click", closeDlg)); }
 // Önce cihazın kendi sesi; cihazda Almanca ses yoksa ya da ses başlamazsa Claude sesi (sadece Claude içinde açılınca)
 try { window.claude && window.claude.use && window.claude.use("tts").then(t => { claudeTTS = t; }).catch(() => {}); } catch (e) {}
 const cleanTxt = t => String(t).replace(/\(.*?\)/g, "").replace(/…|\.\.\./g, " ").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "").replace(/[„“‚‘"]/g, "").trim();
@@ -135,6 +156,8 @@ function stopSpeak() { speakTok++; try { speechSynthesis.cancel(); } catch (e) {
 function speakDevice(t, opt, tok) {
   const ss = "speechSynthesis" in window ? window.speechSynthesis : null;
   if (!ss) { toast("Bu cihaz sesli okumayı desteklemiyor."); return; }
+  if (!voices.length) loadVoices();
+  if (!voices.length) { voiceHelp(); return; } // Türkçe sesle yanlış okumaktansa hiç okuma
   try {
     const u = new SpeechSynthesisUtterance(t);
     u.lang = "de-DE"; const v = pickVoice(); if (v) u.voice = v;
@@ -764,8 +787,8 @@ function stopPlay() { pausePlay(); }
 function renderVoices() {
   const sel = $("voice"); if (!sel) return;
   const cur = pickVoice();
-  sel.innerHTML = voices.length ? voices.map(v => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("") : "<option>Almanca ses bulunamadı</option>";
-  $("vinfo").textContent = claudeTTS ? "Claude içinde açtığın için Claude'un sesi kullanılıyor. Kendi uygulamanda cihazın Almanca sesi kullanılacak." : voices.length ? "" : "Bu cihazda Almanca ses yüklü değil. Telefon ayarlarından (Erişilebilirlik → Sesli İçerik → Sesler → Almanca) bir ses indirebilirsin.";
+  sel.innerHTML = voices.length ? [...voices].sort((a, b) => vscore(b) - vscore(a)).map(v => `<option ${cur && v.name === cur.name ? "selected" : ""}>${esc(v.name)}</option>`).join("") : "<option>Almanca ses bulunamadı</option>";
+  $("vinfo").textContent = claudeTTS ? "Claude içinde açtığın için Claude'un sesi kullanılıyor. Kendi uygulamanda cihazın Almanca sesi kullanılacak." : voices.length ? "Ses doğal gelmiyorsa listeden başka bir ses seç. Premium/Gelişmiş sesler en iyisidir." : "Bu cihazda Almanca ses yüklü değil. \"Sesi dene\"ye basınca nasıl indireceğin çıkar.";
 }
 function renderSettings() {
   const s = S.meta.set;
