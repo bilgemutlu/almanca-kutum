@@ -10,7 +10,8 @@ for line in open(src+'/packs.txt',encoding='utf8'):
         n,tr,de=line[1:].split('|');cur={"week":int(n),"tr":tr,"de":de,"words":[]};packs.append(cur)
     else: cur["words"].append(w(line))
 stories=[]
-for f in ['ch1','ch2']:
+import glob,os
+for f in sorted([os.path.basename(x)[:-4] for x in glob.glob(src+'/ch*.txt')],key=lambda n:int(n[2:])):
     ch={"pages":[],"vocab":[],"ex":[],"q":[],"grammar":""};sec=None;para=None
     for line in open(f'{src}/{f}.txt',encoding='utf8'):
         line=line.rstrip('\n')
