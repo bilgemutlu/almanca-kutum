@@ -21,7 +21,9 @@ const ICON = {
   del: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M7 4v16"/><path d="M17 4v16"/></svg>',
-  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>'
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M18 5L9 12l9 7z"/><path d="M6 5v14"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg>'
 };
 
 // ================= Kutu sistemi =================
@@ -160,26 +162,32 @@ function speakDevice(t, opt, tok) {
   if (!voices.length) { voiceHelp(); return; } // Türkçe sesle yanlış okumaktansa hiç okuma
   try {
     const u = new SpeechSynthesisUtterance(t);
-    u.lang = "de-DE"; const v = pickVoice(); if (v) u.voice = v;
+    u.lang = "de-DE"; const v = (opt.male && voices.find(x => MALE.test(x.name))) || pickVoice(); if (v) u.voice = v;
     u.rate = opt.rate || S.meta.set.rate || 0.9;
+    if (opt.pitch) u.pitch = opt.pitch;
     let started = false;
     u.onstart = () => { started = true; };
     u.onend = () => { if (tok === speakTok && opt.end) opt.end(); };
-    u.onerror = e => { if (tok !== speakTok || /interrupted|canceled/.test(e.error)) return; toast("Ses çalınamadı: " + e.error); };
+    u.onerror = e => { if (tok !== speakTok || /interrupted|canceled/.test(e.error)) return; if (opt.fail) return opt.fail(e.error); toast("Ses çalınamadı: " + e.error); };
     ss.speak(u);
     if (ss.paused) ss.resume();
-    setTimeout(() => { if (tok === speakTok && !started && !ss.speaking) { ss.cancel(); toast(voices.length ? "Ses başlamadı. Bilgisayarın sesi açık mı?" : "Bu cihazda Almanca ses yüklü değil. Ayarlar'daki açıklamaya bak."); } }, 2000);
+    setTimeout(() => { if (tok === speakTok && !started && !ss.speaking) { ss.cancel(); if (opt.fail) return opt.fail("nostart"); toast(voices.length ? "Ses başlamadı. Bilgisayarın sesi açık mı?" : "Bu cihazda Almanca ses yüklü değil. Ayarlar'daki açıklamaya bak."); } }, 2000);
   } catch (e) { toast("Ses çalınamadı."); }
 }
+const MALE = /markus|yannick|viktor|martin|helmut|daniel|stefan|conrad|hans|klaus|male|männ/i;
 function speakClaude(t, opt, tok) {
   let done = false;
-  claudeTTS.speak(t, { language: "de", rate: Math.max(0.7, Math.min(1.5, opt.rate || S.meta.set.rate || 0.9)) })
+  const o = { language: "de", rate: Math.max(0.7, Math.min(1.5, opt.rate || S.meta.set.rate || 0.9)) };
+  if (opt.cv) o.voice = opt.cv;
+  claudeTTS.speak(t, o)
     .then(() => { done = true; if (tok === speakTok && opt.end) opt.end(); })
     .catch(e => {
       done = true;
       const code = e && e.code || "unknown";
       if (tok !== speakTok || /viewer_stopped|interrupted|replaced|stopped/.test(code)) return;
       if (code === "not_granted" || code === "unavailable") { claudeTTS = null; speakDevice(t, opt, tok); return; }
+      if (opt.cv) { speakClaude(t, Object.assign({}, opt, { cv: null }), tok); return; }
+      if (opt.fail) { opt.fail(code); return; }
       toast("Claude sesi çalınamadı (" + code + ").");
     });
 }
@@ -556,13 +564,15 @@ let BV = { ch: null, tab: "story", tr: false, playing: false, idx: 0, flat: [] }
 function renderChapter(id) {
   const c = STORIES.find(s => s.id === +id);
   if (!c) { location.hash = "#hikayeler"; return; }
-  if (BV.ch !== c.id) { stopPlay(); BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
+  if (BV.ch !== c.id) { stopPlay(); if (typeof VID !== "undefined") VID.stop(); BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
   $("bweek").textContent = "Chapter " + c.id + " · Week " + c.week + ": " + BLISTS["w" + c.week].name;
   $("btitle").textContent = c.title; $("btr").textContent = c.tr;
   const nn = chNotes(c.id).length;
-  const tabs = [["story", "Story"], ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
+  const hasV = typeof VID !== "undefined" && VID.has(c.id);
+  if (BV.tab === "video" && !hasV) BV.tab = "story";
+  const tabs = [["story", "Story"], ...(hasV ? [["video", "▶ Video"]] : []), ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
   $("btabs").innerHTML = tabs.map(([k, n]) => `<button role="tab" type="button" data-t="${k}" aria-selected="${BV.tab === k}">${n}</button>`).join("");
-  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } BV.tab = b.dataset.t; renderChapter(c.id); }));
+  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } if (b.dataset.t !== "video" && typeof VID !== "undefined") VID.stop(); BV.tab = b.dataset.t; renderChapter(c.id); }));
   const B = $("bbody"), prog = S.meta.st["c" + c.id] || {};
   if (BV.tab === "story") {
     BV.flat = []; BV.en = []; let h = "";
@@ -590,6 +600,8 @@ function renderChapter(id) {
     $("tovocab").addEventListener("click", () => { stopPlay(); BV.tab = "vocab"; renderChapter(c.id); scrollTo(0, 0); });
     hl(BV.playing ? BV.idx : -1);
     if (SEL && SEL.ch === c.id) markSel(); else closeSel();
+  } else if (BV.tab === "video") {
+    VID.mount(B, c.id);
   } else if (BV.tab === "notes") {
     const ns = chNotes(c.id).sort((a, b) => a.s - b.s);
     B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${esc(flatOf(c)[n.s] || "")}</div></span>
@@ -885,12 +897,15 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === "visible") Sync.run(); }, 120000);
 
 // ================= Yönlendirme =================
+// video.js için yardımcılar
+window.VAPI = { ICON, esc, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
+  setRate: r => { S.meta.set.rate = r; S.meta.set.u = now(); save(); }, toStory: id => { BV.tab = "story"; renderChapter(id); } };
 function route() {
   const h = (location.hash || "#bugun").slice(1);
   const [v, arg] = h.includes("-") ? [h.slice(0, h.indexOf("-")), h.slice(h.indexOf("-") + 1)] : [h, ""];
   const views = ["bugun", "calis", "listeler", "liste", "hikayeler", "bolum", "ayarlar"];
   const view = views.includes(v) ? v : "bugun";
-  if (view !== "bolum") { stopPlay(); closeSel(); }
+  if (view !== "bolum") { stopPlay(); closeSel(); if (typeof VID !== "undefined") VID.stop(); }
   views.forEach(x => $("v-" + x).hidden = x !== view);
   const navv = { liste: "listeler", bolum: "hikayeler", calis: "bugun" }[view] || view;
   document.querySelectorAll("nav a").forEach(a => { if (a.dataset.v === navv) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
