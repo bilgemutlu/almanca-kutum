@@ -2,7 +2,7 @@ import json, wave, subprocess, os, sys, warnings; warnings.filterwarnings("ignor
 from piper import PiperVoice, SynthesisConfig
 d=json.load(open('l3.json')); out=sys.argv[1]; os.makedirs(out,exist_ok=True)
 CAST={'jonas':('de_DE-thorsten-high.onnx',None,0),'elif':('de_DE-kerstin-medium.onnx',None,0),'sofia':('de_DE-kerstin-medium.onnx',None,1.6),
-      'maier':('de_DE-thorsten_emotional-medium.onnx',4,-2.5),'ansage':('de_DE-karlsson-low.onnx',None,0),'narr':('de_DE-kerstin-medium.onnx',None,-2)}
+      'maier':('de_DE-thorsten-high.onnx',None,0),'ansage':('de_DE-karlsson-low.onnx',None,0),'narr':('de_DE-kerstin-medium.onnx',None,0)}
 FX={'ansage':'highpass=f=180,lowpass=f=6500,aecho=0.8:0.4:45|90:0.22|0.12,','jonas_p1':'highpass=f=160,lowpass=f=7000,'}
 V={}
 man=[]

@@ -155,11 +155,12 @@ const LSN = (() => {
     const sk = q("#lseek"); sk.value = t; sk.style.setProperty("--p", (t / L.total * 100) + "%");
     q("#lcount").textContent = fmt(t) + " / " + fmt(L.total);
   }
-  function tick() { if (!L) return; if (L.playing && L.lineT) progress(L.t0[L.i] + Math.min(performance.now() - L.lineT, L.d[L.i] - 80)); L.raf = requestAnimationFrame(tick); }
+  function tick() { if (!L) return; if (L.playing && L.lineT) { progress(L.t0[L.i] + Math.min(performance.now() - L.lineT, L.d[L.i] - 80)); wordTick(); } L.raf = requestAnimationFrame(tick); }
   function mark(i) {
-    L.el.querySelectorAll(".ltr .s.on").forEach(s => s.classList.remove("on"));
+    L.el.querySelectorAll(".ltr .s.on, .ltr .won").forEach(s => s.classList.remove("on", "won"));
     const x = L.flat[i]; if (!x) return;
-    const s = q(`.ltr .s[data-i="${i}"]`); if (s) s.classList.add("on");
+    const s = q(`.ltr .s[data-i="${i}"]`); if (s) { s.classList.add("on"); follow(s); }
+    L.wi = -1;
     L.el.querySelectorAll(".lpart").forEach(el => el.classList.toggle("now", +el.dataset.p === x.p));
     q("#lparts").querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === x.p));
     q("#lnow").textContent = (x.k !== "narr" ? SP[x.k].name + " · " : "") + "Part " + (x.p + 1) + ": " + L.data.parts[x.p].en;
@@ -178,8 +179,10 @@ const LSN = (() => {
     if (!L || !L.playing) return;
     const x = L.flat[L.i], tok = L.tok, r = rate();
     L.lineT = performance.now(); mark(L.i);
+    L.speakT = 0;
     const done = () => {
       if (tok !== L.tok) return;
+      if (L.only) { L.only = false; pause(); return; }
       if (L.stopAt !== null && (L.i + 1 >= L.flat.length || L.flat[L.i + 1].p !== L.stopAt)) { pause(); L.i = Math.min(L.i + 1, L.flat.length - 1); if (L.flat[L.i].p !== L.stopAt) L.i = L.flat.findIndex(y => y.p === L.stopAt); progress(); A().toast("Part " + (L.stopAt + 1) + " finished. Check your answers or play it again."); return; }
       if (L.i >= L.flat.length - 1) { pause(); L.i = 0; progress(); A().toast("That's the end of the recording."); return; }
       L.i++; step();
@@ -193,10 +196,11 @@ const LSN = (() => {
         const au = L.au || (L.au = new Audio()); au.onended = null; au.pause();
         au.src = L.audio[L.i].url; au.playbackRate = prate(); au.preservesPitch = true;
         safety = setTimeout(next, L.audio[L.i].ms / prate() + 4000); L.timers.push(safety);
-        au.onended = next;
+        au.onended = next; au.onplaying = () => { if (tok === L.tok) L.speakT = performance.now(); };
         au.play().catch(() => { clearTimeout(safety); safety = setTimeout(next, est); L.timers.push(safety); A().toast("Ses çalınamadı. Bir kez oynat düğmesine bas."); });
         return;
       }
+      L.speakT = performance.now();
       if (mode() === "silent") { safety = setTimeout(next, est + 600); L.timers.push(safety); return; }
       safety = setTimeout(next, est * 2.4 + 4000); L.timers.push(safety);
       A().speak(x.de, Object.assign(opts(x.k, x.de), { end: next, fail: () => { clearTimeout(safety); safety = setTimeout(next, est); L.timers.push(safety); } }));
@@ -205,7 +209,7 @@ const LSN = (() => {
     if (x.j === 1 && pt.chime) L.timers.push(setTimeout(say, chime(pt.chime) + 200)); else say();
   }
   function play(i, stopAt = null) {
-    halt(); if (i !== undefined) L.i = i; L.stopAt = stopAt; L.playing = true;
+    const only = L.only; halt(); L.only = only; if (i !== undefined) L.i = i; L.stopAt = stopAt; L.playing = true;
     ctl();
     if (L.loading) { // kayıtlar inerken bekle (en fazla 10 sn)
       const tok = L.tok; q("#lnow").textContent = "Loading the recordings…";
@@ -220,7 +224,7 @@ const LSN = (() => {
     if (L.audio && !L.au) { L.au = new Audio(); }
     step();
   }
-  function pause() { if (!L) return; halt(); L.playing = false; ctl(); }
+  function pause() { if (!L) return; halt(); L.playing = false; L.only = false; ctl(); const w = L.el.querySelector(".won"); w && w.classList.remove("won"); }
   function go(i, keep) { const was = keep !== undefined ? keep : L.playing; pause(); L.i = Math.max(0, Math.min(L.flat.length - 1, i)); progress(); mark(L.i); if (was) play(undefined, L.stopAt); }
   function ctl() { const b = q("#lplay"); b.innerHTML = L.playing ? A().ICON.pause : A().ICON.play; b.setAttribute("aria-label", L.playing ? "Pause" : "Play"); }
 
@@ -262,6 +266,58 @@ const LSN = (() => {
     return p.a[id].n;
   }
 
+  // ---------- Transkript ----------
+  function renderTr() {
+    const box = q("#ltr"); if (!box) return;
+    const e = A().esc, notes = A().chNotes(L.id, "listen"), en = q("#ltren").checked;
+    let h = "";
+    L.data.parts.forEach((pt, p) => {
+      h += `<h4>Part ${p + 1}: ${e(pt.t)}</h4>`;
+      pt.lines.forEach(([k, de, tr], j) => {
+        const i = L.flat.findIndex(x => x.p === p && x.j === j);
+        if (k === "narr") return;
+        h += `<p><b class="spk" style="color:${SP[k].col}">${e(SP[k].name)}:</b> <span class="s" data-i="${i}">${A().tokenize(de, i, notes)}</span>${en ? `<span class="tr">${e(tr)}</span>` : ""}</p>`;
+      });
+    });
+    box.innerHTML = h;
+    if (L.playing || L.i) { const s = box.querySelector(`.s[data-i="${L.i}"]`); s && s.classList.add("on"); }
+  }
+  function follow(s) {
+    const box = q("#ltr"); if (!box || q("#ltrw").hidden || !q("#lfollow").checked) return;
+    const top = s.offsetTop;
+    if (top < box.scrollTop + 20 || top > box.scrollTop + box.clientHeight - 60) box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3), behavior: "smooth" });
+  }
+  // okunan kelimeyi yaklaşık olarak işaretle (cümle içindeki harf sayısına göre)
+  function wordTick() {
+    if (!L.playing || !L.speakT || q("#ltrw").hidden) return;
+    const s = q(`.ltr .s[data-i="${L.i}"]`); if (!s) return;
+    const ws = [...s.querySelectorAll(".w")]; if (!ws.length) return;
+    const dur = L.audio ? (L.audio[L.i].ms - 150) / prate() : (900 + 72 * L.flat[L.i].de.length) / rate();
+    const f = Math.min(.999, Math.max(0, (performance.now() - L.speakT) / dur));
+    const tot = ws.reduce((a, w) => a + w.textContent.length + 1.5, 0);
+    let acc = 0, k = 0;
+    for (; k < ws.length; k++) { acc += ws[k].textContent.length + 1.5; if (acc / tot > f) break; }
+    k = Math.min(k, ws.length - 1);
+    if (k !== L.wi) { s.querySelectorAll(".won").forEach(w => w.classList.remove("won")); ws[k].classList.add("won"); L.wi = k; }
+  }
+  function showTr(on) {
+    q("#ltrw").hidden = !on; q("#ltrb").setAttribute("aria-pressed", on); q("#ltrb").textContent = on ? "📄 Hide transcript" : "📄 Show transcript";
+    if (on) { renderTr(); const s = q(`.ltr .s[data-i="${L.i}"]`); s && follow(s); } else A().closeSel();
+  }
+  function focus(i) {
+    if (!L) return; showTr(true);
+    const s = q(`.ltr .s[data-i="${i}"]`); if (!s) return;
+    const box = q("#ltr"); box.scrollTo({ top: Math.max(0, s.offsetTop - 40) });
+    s.classList.add("flash"); setTimeout(() => s.classList.remove("flash"), 1600);
+    q(".lplayer").scrollIntoView({ block: "start" });
+  }
+  const regSrc = () => A().registerSrc("listen", {
+    box: "ltr", label: " (Listening)",
+    flat: () => L ? L.flat.map(x => x.de) : [], en: () => L ? L.flat.map(x => x.en) : [],
+    playing: () => !!L && L.playing, play: i => play(i, null),
+    sayLine: i => { L.only = true; play(i, null); },
+    refresh: () => { if (L) renderTr(); }
+  });
   function mount(el, id) {
     stop();
     const d = LISTEN[id], e = A().esc, I = A().ICON;
@@ -279,7 +335,14 @@ const LSN = (() => {
         </div>
         <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">
           <span class="lnow" id="lnow"></span>
+          <button class="chip" type="button" id="ltrb" aria-pressed="false">📄 Show transcript</button>
           <div class="chips" id="lrates" style="margin-left:auto">${[[0.65, "Slow"], [0.85, "Medium"], [1, "Normal"]].map(([r, n]) => `<button class="chip" type="button" data-r="${r}" aria-pressed="${Math.abs(rate() - r) < .08}">${n}</button>`).join("")}</div>
+        </div>
+        <div class="ltrw" id="ltrw" hidden>
+          <div class="row" style="gap:12px;margin:8px 0 4px;font-size:14px;flex-wrap:wrap"><span class="muted" style="flex:1;min-width:200px">Tap a word, double-tap a sentence or drag across a phrase to add a note or put it in your word box. Tap a sentence while playing to jump there.</span>
+            <label class="row" style="gap:6px"><input type="checkbox" id="lfollow" checked style="width:18px;height:18px"> Follow</label>
+            <label class="row" style="gap:6px"><input type="checkbox" id="ltren" style="width:18px;height:18px"> English</label></div>
+          <div class="story ltr" id="ltr" lang="de"></div>
         </div>
       </div>
       <div class="chips" id="lparts" style="margin:10px 0 4px">${d.parts.map((pt, p) => `<button class="chip" type="button" data-p="${p}">Part ${p + 1}: ${e(pt.en)} <small></small></button>`).join("")}</div>
@@ -288,7 +351,6 @@ const LSN = (() => {
         <div class="row" style="gap:8px;align-items:center"><h3 style="margin:0">Part ${p + 1}: ${e(pt.t)}</h3><span class="muted">${e(pt.en)}</span>
           <button class="btn sm" type="button" data-play="${p}" style="margin-left:auto">${I.play} Listen to part ${p + 1}</button></div>
         <div class="lqs">${qsHTML(pt, p, saved)}</div>
-        <details class="ltrd"><summary>Show transcript (try the questions first)</summary><div class="ltr">${pt.lines.map(([k, de, en], j) => { const i = L.flat.findIndex(x => x.p === p && x.j === j); return k === "narr" ? "" : `<p><span class="s" data-i="${i}" tabindex="0" role="button"><b style="color:${SP[k].col}">${e(SP[k].name)}:</b> ${e(de)}</span><span class="tr">${e(en)}</span></p>`; }).join("")}</div></details>
       </section>`).join("")}
       <div class="row" style="margin-top:14px;gap:10px"><span class="muted" id="lscore"></span><button class="btn ghost sm" type="button" id="lreset">Start the answers again</button></div>
     </div>`;
@@ -300,6 +362,9 @@ const LSN = (() => {
     if (m === "device" && cast()._noMale) { h.hidden = false; h.innerHTML = "Bu cihazda Almanca <b>erkek</b> sesi yok, bu yüzden erkek konuşmacılar kalınlaştırılmış bir kadın sesiyle konuşuyor. Mac'te: Sistem Ayarları → Erişilebilirlik → Sesli İçerik → Sistem sesi yanındaki ⓘ → Almanca → <b>Markus</b>, <b>Yannick</b> veya <b>Viktor</b>'u indir, sonra tarayıcıyı kapatıp aç."; }
     else if (m === "claude") { h.hidden = false; h.textContent = "Claude önizlemesinde Claude'un sesi kullanılıyor; Almancada konuşmacıların sesleri birbirine benzeyebilir. Asıl sitede her konuşmacının ayrı bir sesi var."; }
     L.raf = requestAnimationFrame(tick);
+    regSrc(); A().bindSel("listen", id);
+    q("#ltrb").addEventListener("click", () => showTr(q("#ltrw").hidden));
+    q("#ltren").addEventListener("change", renderTr);
     q("#lplay").addEventListener("click", () => L.playing ? pause() : play(undefined, L.stopAt));
     q("#lprev").addEventListener("click", () => go(L.i - 1));
     q("#lnext").addEventListener("click", () => go(L.i + 1));
@@ -312,8 +377,6 @@ const LSN = (() => {
     sk.addEventListener("input", () => { L.drag = true; const t = +sk.value, x = L.flat[lineAt(t)]; sk.style.setProperty("--p", (t / L.total * 100) + "%"); tip.hidden = false; tip.style.left = (t / L.total * 100) + "%"; tip.textContent = fmt(t) + " · Part " + (x.p + 1); q("#lcount").textContent = fmt(t) + " / " + fmt(L.total); });
     const commit = () => { if (!L.drag) return; L.drag = false; tip.hidden = true; L.stopAt = null; go(lineAt(+sk.value), L.playing || L.was); L.was = false; };
     sk.addEventListener("change", commit); sk.addEventListener("pointerup", () => setTimeout(commit, 0)); sk.addEventListener("keyup", commit);
-    // transkriptteki cümleye tıklayınca oradan dinle
-    el.querySelectorAll(".ltr .s").forEach(s => { const f = () => { const i = +s.dataset.i; play(i, null); }; s.addEventListener("click", f); s.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); f(); } }); });
     // sorular
     d.parts.forEach((pt, p) => pt.qs.forEach((x, i) => {
       const qid = p + "_" + i, qel = el.querySelector(`.q[data-id="${qid}"]`), sv = saved[qid];
@@ -330,5 +393,6 @@ const LSN = (() => {
     q("#lreset").addEventListener("click", () => { const st = A().S().meta.st, k = "l" + id; A().setSt(k, Object.assign({}, st[k] || {}, { a: {}, u: A().now() })); mount(el, id); });
   }
   function stop() { if (!L) return; halt(); (L.audio || []).forEach(a => URL.revokeObjectURL(a.url)); if (L.au) L.au.removeAttribute("src"); cancelAnimationFrame(L.raf); try { L.ac && L.ac.close(); } catch (e) {} L = null; }
-  return { has: id => !!LISTEN[id], mount, stop, _data: LISTEN };
+  const lineText = (ch, i) => { const d = LISTEN[ch]; if (!d) return ""; const f = flat(d)[i]; return f ? f.de : ""; };
+  return { has: id => !!LISTEN[id], mount, stop, focus, lineText, _data: LISTEN };
 })();

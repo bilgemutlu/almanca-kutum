@@ -576,7 +576,7 @@ function renderChapter(id) {
   const B = $("bbody"), prog = S.meta.st["c" + c.id] || {};
   if (BV.tab === "story") {
     BV.flat = []; BV.en = []; let h = "";
-    const notes = chNotes(c.id);
+    const notes = chNotes(c.id, "story");
     c.pages.forEach((pg, pi) => {
       h += `<h3><small>Page ${pi + 1}</small>${esc(pg.t)}</h3>`;
       pg.p.forEach(par => {
@@ -604,7 +604,7 @@ function renderChapter(id) {
     LSN.mount(B, c.id);
   } else if (BV.tab === "notes") {
     const ns = chNotes(c.id).sort((a, b) => a.s - b.s);
-    B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${esc(flatOf(c)[n.s] || "")}</div></span>
+    B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${n.src === "listen" ? "🎧 " + esc(typeof LSN !== "undefined" ? LSN.lineText(c.id, n.s) : "") : esc(flatOf(c)[n.s] || "")}</div></span>
       <button class="icon" type="button" data-nsay="${esc(n.id)}" aria-label="Listen">${ICON.spk}</button>
       <button class="icon" type="button" data-ngo="${esc(n.id)}" aria-label="Show in story">${ICON.play}</button>
       <button class="icon" type="button" data-ned="${esc(n.id)}" aria-label="Edit">${ICON.edit}</button>
@@ -612,7 +612,7 @@ function renderChapter(id) {
     B.querySelectorAll("[data-nsay]").forEach(b => b.addEventListener("click", () => speak(S.notes[b.dataset.nsay].q)));
     B.querySelectorAll("[data-ned]").forEach(b => b.addEventListener("click", () => noteDlg(S.notes[b.dataset.ned])));
     B.querySelectorAll("[data-ndl]").forEach(b => b.addEventListener("click", () => delNote(b.dataset.ndl)));
-    B.querySelectorAll("[data-ngo]").forEach(b => b.addEventListener("click", () => { const n = S.notes[b.dataset.ngo]; BV.tab = "story"; renderChapter(c.id); const el = document.querySelector(`#story .s[data-i="${n.s}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); } }));
+    B.querySelectorAll("[data-ngo]").forEach(b => b.addEventListener("click", () => { const n = S.notes[b.dataset.ngo]; if (n.src === "listen") { BV.tab = "listen"; renderChapter(c.id); LSN.focus(n.s); return; } BV.tab = "story"; renderChapter(c.id); const el = document.querySelector(`#story .s[data-i="${n.s}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); } }));
   } else if (BV.tab === "vocab") {
     const lid = "k" + c.id, ws = words().filter(w => w.lists.includes(lid));
     const on = listActive(lid);
@@ -663,7 +663,12 @@ function renderChapter(id) {
 }
 // ---------- Hikâyede seçim ve notlar ----------
 function flatOf(c) { const f = []; c.pages.forEach(pg => pg.p.forEach(par => par.forEach(([de]) => f.push(de)))); return f; }
-function chNotes(ch) { return Object.values(S.notes || {}).filter(n => n.ch === ch && !n.del); }
+function chNotes(ch, src) { return Object.values(S.notes || {}).filter(n => n.ch === ch && !n.del && (src === undefined || (n.src || "story") === src)); }
+// Seçim/not yapılabilen metinler: okuma hikâyesi ve dinleme transkripti
+const SRCS = {
+  story: { box: "story", flat: () => BV.flat, en: () => BV.en, playing: () => BV.playing, play: i => playFrom(i), refresh: ch => renderChapter(ch), label: "" }
+};
+const srcOf = x => SRCS[(x && x.src) || "story"];
 function tokenize(de, i, notes) {
   const ranges = notes.filter(n => n.s === i).map(n => { const k = de.indexOf(n.q); return k >= 0 ? [k, k + n.q.length, n.id] : null; }).filter(Boolean);
   let out = "", last = 0;
@@ -677,8 +682,9 @@ function tokenize(de, i, notes) {
   return out + esc(de.slice(last));
 }
 let SEL = null, clickT = null, selT = null;
-function bindStory(c) {
-  const box = $("story");
+function bindStory(c) { bindSel("story", c.id); }
+function bindSel(src, ch) {
+  const S0 = SRCS[src], box = $(S0.box);
   box.addEventListener("mousedown", e => { if (e.detail > 1) e.preventDefault(); }); // çift tıkta tarayıcının kendi seçimini engelle
   box.addEventListener("click", e => {
     const w = e.target.closest(".w"), sp = e.target.closest(".s");
@@ -686,31 +692,34 @@ function bindStory(c) {
     const sel = getSelection();
     if (sel && !sel.isCollapsed && sel.toString().trim().length > 0 && e.detail < 2) return; // sürükleyerek seçim
     const i = +sp.dataset.i;
-    if (BV.playing) { playFrom(i); return; }
+    if (S0.playing()) { S0.play(i); return; }
     clearTimeout(clickT);
-    if (e.detail >= 2) { try { getSelection().removeAllRanges(); } catch (x) {} setSel({ ch: c.id, s: i, q: BV.flat[i], kind: "sentence" }); return; }
+    if (e.detail >= 2) { try { getSelection().removeAllRanges(); } catch (x) {} setSel({ src, ch, s: i, q: S0.flat()[i], kind: "sentence" }); return; }
     if (!w) return;
     clickT = setTimeout(() => {
-      if (w.dataset.n && S.notes[w.dataset.n]) { const n = S.notes[w.dataset.n]; setSel({ ch: c.id, s: n.s, q: n.q, kind: "note", id: n.id }); return; }
-      setSel({ ch: c.id, s: i, q: w.textContent, kind: "word", o: +w.dataset.o });
+      if (w.dataset.n && S.notes[w.dataset.n]) { const n = S.notes[w.dataset.n]; setSel({ src, ch, s: n.s, q: n.q, kind: "note", id: n.id }); return; }
+      setSel({ src, ch, s: i, q: w.textContent, kind: "word", o: +w.dataset.o });
     }, 260);
   });
 }
 document.addEventListener("selectionchange", () => {
   clearTimeout(selT);
   selT = setTimeout(() => {
-    const box = $("story"); if (!box || $("v-bolum").hidden || BV.tab !== "story") return;
+    if ($("v-bolum").hidden) return;
     const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-    const r = sel.getRangeAt(0); if (!box.contains(r.commonAncestorContainer)) return;
+    const r = sel.getRangeAt(0);
+    const src = Object.keys(SRCS).find(k => { const b = $(SRCS[k].box); return b && b.contains(r.commonAncestorContainer); });
+    if (!src) return;
+    const S0 = SRCS[src];
     let q = sel.toString().replace(/\s+/g, " ").trim(); if (!q || q.length > 400) return;
     const el = n => n && (n.nodeType === 1 ? n : n.parentElement);
     const n0 = el(r.startContainer), n1 = el(r.endContainer);
     const sp = n0 && n0.closest(".s"); if (!sp) return;
     // yarım kalan kelimeleri tamamla
     const w0 = n0.closest(".w"), w1 = n1 && n1.closest(".w");
-    if (w0 && w1 && w1.closest(".s") === sp) { const de = BV.flat[+sp.dataset.i]; q = de.slice(+w0.dataset.o, +w1.dataset.o + w1.textContent.length).trim(); }
+    if (w0 && w1 && w1.closest(".s") === sp) { const de = S0.flat()[+sp.dataset.i]; q = de.slice(+w0.dataset.o, +w1.dataset.o + w1.textContent.length).trim(); }
     const single = !q.includes(" ") && !/[.,!?]/.test(q);
-    setSel({ ch: BV.ch, s: +sp.dataset.i, q, kind: single ? "word" : "phrase", native: true });
+    setSel({ src, ch: BV.ch, s: +sp.dataset.i, q, kind: single ? "word" : "phrase", native: true });
   }, 400);
 });
 function lookup(q) {
@@ -718,16 +727,16 @@ function lookup(q) {
   return words().find(w => norm(w.de) === k || norm(w.de).split(/[ ,(]/)[0] === k);
 }
 function markSel() {
-  document.querySelectorAll("#story .sel").forEach(x => x.classList.remove("sel"));
+  document.querySelectorAll(".s .sel, .s.sel").forEach(x => x.classList.remove("sel"));
   if (!SEL || SEL.native) return;
-  const sp = document.querySelector(`#story .s[data-i="${SEL.s}"]`); if (!sp) return;
+  const sp = document.querySelector(`#${srcOf(SEL).box} .s[data-i="${SEL.s}"]`); if (!sp) return;
   if (SEL.kind === "sentence") sp.classList.add("sel");
   else if (SEL.kind === "word") { const w = sp.querySelector(`.w[data-o="${SEL.o}"]`); w && w.classList.add("sel"); }
   else if (SEL.kind === "note") sp.querySelectorAll(`.w[data-n="${SEL.id}"]`).forEach(w => w.classList.add("sel"));
 }
 function setSel(x) {
   SEL = x; markSel();
-  const T = $("seltool"), en = BV.en ? BV.en[x.s] : "";
+  const X = srcOf(x), T = $("seltool"), en = X.en() ? X.en()[x.s] : "", flat = X.flat() || [];
   const n = x.kind === "note" ? S.notes[x.id] : null;
   const known = x.kind === "word" ? lookup(x.q) : null;
   T.innerHTML = `<div class="stq"><b>${esc(x.q.length > 140 ? x.q.slice(0, 140) + "…" : x.q)}</b>
@@ -741,13 +750,13 @@ function setSel(x) {
       ${x.kind !== "sentence" ? '<button class="btn sm ghost" type="button" id="st-tr">Sentence translation</button>' : ""}
       <button class="icon" type="button" id="st-x" aria-label="Close">✕</button></div>`;
   T.hidden = false;
-  $("st-say").addEventListener("click", () => speak(x.q));
-  $("st-note").addEventListener("click", () => noteDlg(n || { ch: x.ch, s: x.s, q: x.q }));
-  $("st-word") && $("st-word").addEventListener("click", () => wordForm(null, S.meta.lastList.id || "", { de: x.q, ex: BV.flat[x.s], note: "Elif, Kapitel " + x.ch }));
-  $("st-tr") && $("st-tr").addEventListener("click", () => { const d = T.querySelector(".stq"); if (!d.querySelector(".stt")) d.insertAdjacentHTML("beforeend", `<div class="stm stt">${esc(BV.flat[x.s])}<br>${esc(en)}</div>`); });
+  $("st-say").addEventListener("click", () => { if (x.kind === "sentence" && X.sayLine) X.sayLine(x.s); else speak(x.q); });
+  $("st-note").addEventListener("click", () => noteDlg(n || { src: x.src, ch: x.ch, s: x.s, q: x.q }));
+  $("st-word") && $("st-word").addEventListener("click", () => wordForm(null, S.meta.lastList.id || "", { de: x.q, ex: flat[x.s], note: "Elif, Kapitel " + x.ch + X.label }));
+  $("st-tr") && $("st-tr").addEventListener("click", () => { const d = T.querySelector(".stq"); if (!d.querySelector(".stt")) d.insertAdjacentHTML("beforeend", `<div class="stm stt">${esc(flat[x.s])}<br>${esc(en)}</div>`); });
   $("st-x").addEventListener("click", () => { closeSel(); try { getSelection().removeAllRanges(); } catch (e) {} });
 }
-function closeSel() { SEL = null; const T = $("seltool"); if (T) { T.hidden = true; T.innerHTML = ""; } document.querySelectorAll("#story .sel").forEach(x => x.classList.remove("sel")); }
+function closeSel() { SEL = null; const T = $("seltool"); if (T) { T.hidden = true; T.innerHTML = ""; } document.querySelectorAll(".s .sel, .s.sel").forEach(x => x.classList.remove("sel")); }
 function noteDlg(n) {
   openDlg(`<h2>${n.id ? "Edit note" : "New note"}</h2><p class="muted" style="margin:0 0 6px">On: <b>${esc(n.q)}</b></p>
    <form id="ndf"><label class="fl">Your note<textarea id="nd-t" rows="4" placeholder="Meaning, grammar, how to use it…"></textarea></label>
@@ -758,16 +767,16 @@ function noteDlg(n) {
     $("ndf").addEventListener("submit", e => {
       e.preventDefault();
       const id = n.id || "n" + uid();
-      S.notes[id] = { id, ch: n.ch, s: n.s, q: n.q, t: $("nd-t").value.trim(), u: now(), c: n.c || now() };
+      S.notes[id] = Object.assign({ id, ch: n.ch, s: n.s, q: n.q, t: $("nd-t").value.trim(), u: now(), c: n.c || now() }, n.src && n.src !== "story" ? { src: n.src } : {});
       save(); closeDlg(); closeSel(); try { getSelection().removeAllRanges(); } catch (x) {}
-      toast("Note saved."); renderChapter(n.ch);
+      toast("Note saved."); srcOf(n).refresh(n.ch);
     });
   });
 }
 function delNote(id) {
   const prev = Object.assign({}, S.notes[id]);
-  S.notes[id] = Object.assign({}, prev, { del: true, u: now() }); save(); closeSel(); renderChapter(prev.ch);
-  toast("Note deleted.", () => { S.notes[id] = Object.assign(prev, { del: false, u: now() }); save(); renderChapter(prev.ch); });
+  S.notes[id] = Object.assign({}, prev, { del: true, u: now() }); save(); closeSel(); srcOf(prev).refresh(prev.ch);
+  toast("Note deleted.", () => { S.notes[id] = Object.assign(prev, { del: false, u: now() }); save(); srcOf(prev).refresh(prev.ch); });
 }
 function cmp(a, b) {
   const f = s => String(s).toLowerCase().trim().replace(/[.!?,]+$/, "").replace(/ß/g, "ss").replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/\s+/g, " ");
@@ -898,7 +907,7 @@ setInterval(() => { if (document.visibilityState === "visible") Sync.run(); }, 1
 
 // ================= Yönlendirme =================
 // video.js için yardımcılar
-window.VAPI = { ICON, esc, vscore, toast, now, setSt: (k, v) => { S.meta.st[k] = v; save(); }, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
+window.VAPI = { ICON, esc, vscore, tokenize, bindSel, closeSel, chNotes, registerSrc: (k, o) => { SRCS[k] = o; },  toast, now, setSt: (k, v) => { S.meta.st[k] = v; save(); }, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
   setRate: r => { S.meta.set.rate = r; S.meta.set.u = now(); save(); }, toStory: id => { BV.tab = "story"; renderChapter(id); } };
 function route() {
   const h = (location.hash || "#bugun").slice(1);

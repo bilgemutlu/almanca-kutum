@@ -313,8 +313,13 @@ textarea.bk{width:100%;min-height:120px;border-radius:12px;border:2px solid var(
 .lpart{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:14px 0;background:var(--card);scroll-margin-top:200px;transition:border-color .3s}
 .lpart.now{border-color:var(--acc)}
 .lqs{margin-top:10px}.lqs .q p small{font-size:12px;margin-left:4px}
-.ltrd{margin-top:10px}.ltrd summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:36px;display:flex;align-items:center}
-.ltr p{margin:6px 0;line-height:1.5}.ltr .s{cursor:pointer;border-radius:6px;padding:1px 3px}.ltr .s.on{background:var(--acc2)}.ltr .tr{display:block;color:var(--soft);font-size:14px;margin-left:4px}
+.ltrw{border-top:1px solid var(--line);margin-top:8px}
+.ltr{position:relative;max-height:34vh;overflow-y:auto;font-size:18px;line-height:1.6;padding:4px 6px 10px;overscroll-behavior:contain}
+.ltr h4{margin:12px 0 2px;font-size:14px;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.ltr p{margin:4px 0}.ltr .spk{font-size:15px}.ltr .s{border-radius:6px;padding:1px 3px;transition:background .2s}
+.ltr .s.on{background:var(--acc2);color:inherit}.ltr .w.won{background:var(--acc);color:#fff}
+.ltr .tr{display:block;color:var(--soft);font-size:14px;margin-left:4px}
+@media(max-width:700px){.ltr{max-height:30vh;font-size:17px}}
 @media(max-width:700px){.lplayer{top:106px}.lpart .btn.sm{margin-left:0!important}}
 </style>
 </head>
