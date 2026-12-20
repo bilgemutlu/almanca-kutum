@@ -139,7 +139,8 @@ const LSN = (() => {
   function flat(d) { const out = []; d.parts.forEach((pt, p) => pt.lines.forEach(([k, de, en], j) => out.push({ p, j, k, de, en }))); return out; }
   function timeline() {
     const r = rate();
-    L.d = L.flat.map(x => (900 + 72 * x.de.length) / r + 550 / r + (x.j === 0 ? 1200 : 0) + (x.j === 1 && L.data.parts[x.p].chime ? 1400 : 0));
+    const pr = prate();
+    L.d = L.flat.map((x, i) => (L.audio ? L.audio[i].ms / pr + (x.j === 0 ? 900 : 500) / pr : (900 + 72 * x.de.length) / r + 550 / r) + (x.j === 0 && !L.audio ? 1200 : 0) + (x.j === 1 && L.data.parts[x.p].chime ? 1400 : 0));
     L.t0 = []; let t = 0; L.d.forEach((d, i) => { L.t0[i] = t; t += d; }); L.total = t;
     L.ptot = L.data.parts.map((_, p) => L.flat.reduce((s, x, i) => s + (x.p === p ? L.d[i] : 0), 0));
     const sk = q("#lseek"); sk.max = Math.round(t); sk.step = 100;
@@ -163,7 +164,16 @@ const LSN = (() => {
     q("#lparts").querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === x.p));
     q("#lnow").textContent = (x.k !== "narr" ? SP[x.k].name + " · " : "") + "Part " + (x.p + 1) + ": " + L.data.parts[x.p].en;
   }
-  function halt() { if (!L) return; L.tok++; L.timers.forEach(clearTimeout); L.timers = []; A().stopSpeak(); }
+  function halt() { if (!L) return; L.tok++; L.timers.forEach(clearTimeout); L.timers = []; A().stopSpeak(); if (L.au) { L.au.onended = null; L.au.pause(); } }
+  // Hazır ses kayıtları (yapay zekâ sesleri): varsa onları çal, yoksa cihaz sesine düş
+  const prate = () => { const r = rate(); return r <= .7 ? .8 : r <= .9 ? .92 : 1; };
+  async function loadAudio(id) {
+    const base = "audio/l" + id + "/";
+    const man = await (await fetch(base + "manifest.json")).json();
+    if (man.length !== L.flat.length) throw new Error("manifest");
+    const urls = await Promise.all(man.map(async ([f, ms]) => { const r = await fetch(base + f); if (!r.ok) throw new Error(f); return { url: URL.createObjectURL(await r.blob()), ms }; }));
+    return urls;
+  }
   function step() {
     if (!L || !L.playing) return;
     const x = L.flat[L.i], tok = L.tok, r = rate();
@@ -179,6 +189,14 @@ const LSN = (() => {
       const est = (900 + 72 * x.de.length) / r;
       let fin = false, safety;
       const next = () => { if (fin || tok !== L.tok) return; fin = true; clearTimeout(safety); L.timers.push(setTimeout(done, (x.j === 0 ? 900 : 500) / r)); };
+      if (L.audio) {
+        const au = L.au || (L.au = new Audio()); au.onended = null; au.pause();
+        au.src = L.audio[L.i].url; au.playbackRate = prate(); au.preservesPitch = true;
+        safety = setTimeout(next, L.audio[L.i].ms / prate() + 4000); L.timers.push(safety);
+        au.onended = next;
+        au.play().catch(() => { clearTimeout(safety); safety = setTimeout(next, est); L.timers.push(safety); A().toast("Ses çalınamadı. Bir kez oynat düğmesine bas."); });
+        return;
+      }
       if (mode() === "silent") { safety = setTimeout(next, est + 600); L.timers.push(safety); return; }
       safety = setTimeout(next, est * 2.4 + 4000); L.timers.push(safety);
       A().speak(x.de, Object.assign(opts(x.k, x.de), { end: next, fail: () => { clearTimeout(safety); safety = setTimeout(next, est); L.timers.push(safety); } }));
@@ -188,8 +206,19 @@ const LSN = (() => {
   }
   function play(i, stopAt = null) {
     halt(); if (i !== undefined) L.i = i; L.stopAt = stopAt; L.playing = true;
-    if (mode() === "silent") A().voiceHelp();
-    ctl(); step();
+    ctl();
+    if (L.loading) { // kayıtlar inerken bekle (en fazla 10 sn)
+      const tok = L.tok; q("#lnow").textContent = "Loading the recordings…";
+      Promise.race([L.loading, new Promise(r => setTimeout(r, 10000))]).then(() => { if (L && tok === L.tok && L.playing) start(); });
+      return;
+    }
+    start();
+  }
+  function start() {
+    if (!L.audio && mode() === "silent") A().voiceHelp();
+    // iOS/Safari: ilk dokunuşta ses öğesinin kilidini aç
+    if (L.audio && !L.au) { L.au = new Audio(); }
+    step();
   }
   function pause() { if (!L) return; halt(); L.playing = false; ctl(); }
   function go(i, keep) { const was = keep !== undefined ? keep : L.playing; pause(); L.i = Math.max(0, Math.min(L.flat.length - 1, i)); progress(); mark(L.i); if (was) play(undefined, L.stopAt); }
@@ -264,6 +293,8 @@ const LSN = (() => {
       <div class="row" style="margin-top:14px;gap:10px"><span class="muted" id="lscore"></span><button class="btn ghost sm" type="button" id="lreset">Start the answers again</button></div>
     </div>`;
     timeline(); progress(); mark(0); score();
+    L.loading = loadAudio(id).then(a => { if (!L || L.id !== id) return; L.audio = a; L.loading = null; timeline(); progress(); q("#lhint").hidden = false; q("#lhint").textContent = "🎙 These recordings use natural-sounding AI voices, and they work offline once loaded."; })
+      .catch(() => { if (L) L.loading = null; });
     // ses durumu notu
     const m = mode(), h = q("#lhint");
     if (m === "device" && cast()._noMale) { h.hidden = false; h.innerHTML = "Bu cihazda Almanca <b>erkek</b> sesi yok, bu yüzden erkek konuşmacılar kalınlaştırılmış bir kadın sesiyle konuşuyor. Mac'te: Sistem Ayarları → Erişilebilirlik → Sesli İçerik → Sistem sesi yanındaki ⓘ → Almanca → <b>Markus</b>, <b>Yannick</b> veya <b>Viktor</b>'u indir, sonra tarayıcıyı kapatıp aç."; }
@@ -274,7 +305,7 @@ const LSN = (() => {
     q("#lnext").addEventListener("click", () => go(L.i + 1));
     el.querySelectorAll("[data-play]").forEach(b => b.addEventListener("click", () => { const p = +b.dataset.play; play(L.flat.findIndex(x => x.p === p), p); }));
     q("#lparts").querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { const p = +b.dataset.p; el.querySelector(`.lpart[data-p="${p}"]`).scrollIntoView({ behavior: "smooth", block: "start" }); play(L.flat.findIndex(x => x.p === p), p); }));
-    q("#lrates").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { A().setRate(+b.dataset.r); q("#lrates").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); timeline(); progress(); }));
+    q("#lrates").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { A().setRate(+b.dataset.r); q("#lrates").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); if (L.au) L.au.playbackRate = prate(); timeline(); progress(); }));
     // sardırma
     const sk = q("#lseek"), tip = q("#ltip");
     sk.addEventListener("pointerdown", () => { L.was = L.playing; });
@@ -298,6 +329,6 @@ const LSN = (() => {
     }));
     q("#lreset").addEventListener("click", () => { const st = A().S().meta.st, k = "l" + id; A().setSt(k, Object.assign({}, st[k] || {}, { a: {}, u: A().now() })); mount(el, id); });
   }
-  function stop() { if (!L) return; halt(); cancelAnimationFrame(L.raf); try { L.ac && L.ac.close(); } catch (e) {} L = null; }
-  return { has: id => !!LISTEN[id], mount, stop };
+  function stop() { if (!L) return; halt(); (L.audio || []).forEach(a => URL.revokeObjectURL(a.url)); if (L.au) L.au.removeAttribute("src"); cancelAnimationFrame(L.raf); try { L.ac && L.ac.close(); } catch (e) {} L = null; }
+  return { has: id => !!LISTEN[id], mount, stop, _data: LISTEN };
 })();
