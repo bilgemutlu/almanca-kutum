@@ -564,15 +564,15 @@ let BV = { ch: null, tab: "story", tr: false, playing: false, idx: 0, flat: [] }
 function renderChapter(id) {
   const c = STORIES.find(s => s.id === +id);
   if (!c) { location.hash = "#hikayeler"; return; }
-  if (BV.ch !== c.id) { stopPlay(); if (typeof VID !== "undefined") VID.stop(); BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
+  if (BV.ch !== c.id) { stopPlay(); if (typeof LSN !== "undefined") LSN.stop(); BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
   $("bweek").textContent = "Chapter " + c.id + " · Week " + c.week + ": " + BLISTS["w" + c.week].name;
   $("btitle").textContent = c.title; $("btr").textContent = c.tr;
   const nn = chNotes(c.id).length;
-  const hasV = typeof VID !== "undefined" && VID.has(c.id);
-  if (BV.tab === "video" && !hasV) BV.tab = "story";
-  const tabs = [["story", "Story"], ...(hasV ? [["video", "▶ Video"]] : []), ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
+  const hasL = typeof LSN !== "undefined" && LSN.has(c.id);
+  if (BV.tab === "listen" && !hasL) BV.tab = "story";
+  const tabs = [["story", "Story"], ...(hasL ? [["listen", "🎧 Listening"]] : []), ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
   $("btabs").innerHTML = tabs.map(([k, n]) => `<button role="tab" type="button" data-t="${k}" aria-selected="${BV.tab === k}">${n}</button>`).join("");
-  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } if (b.dataset.t !== "video" && typeof VID !== "undefined") VID.stop(); BV.tab = b.dataset.t; renderChapter(c.id); }));
+  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } if (b.dataset.t !== "listen" && typeof LSN !== "undefined") LSN.stop(); BV.tab = b.dataset.t; renderChapter(c.id); }));
   const B = $("bbody"), prog = S.meta.st["c" + c.id] || {};
   if (BV.tab === "story") {
     BV.flat = []; BV.en = []; let h = "";
@@ -600,8 +600,8 @@ function renderChapter(id) {
     $("tovocab").addEventListener("click", () => { stopPlay(); BV.tab = "vocab"; renderChapter(c.id); scrollTo(0, 0); });
     hl(BV.playing ? BV.idx : -1);
     if (SEL && SEL.ch === c.id) markSel(); else closeSel();
-  } else if (BV.tab === "video") {
-    VID.mount(B, c.id);
+  } else if (BV.tab === "listen") {
+    LSN.mount(B, c.id);
   } else if (BV.tab === "notes") {
     const ns = chNotes(c.id).sort((a, b) => a.s - b.s);
     B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${esc(flatOf(c)[n.s] || "")}</div></span>
@@ -898,14 +898,14 @@ setInterval(() => { if (document.visibilityState === "visible") Sync.run(); }, 1
 
 // ================= Yönlendirme =================
 // video.js için yardımcılar
-window.VAPI = { ICON, esc, vscore, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
+window.VAPI = { ICON, esc, vscore, toast, now, setSt: (k, v) => { S.meta.st[k] = v; save(); }, speak, stopSpeak, voiceHelp, tts: () => claudeTTS, voices: () => voices, S: () => S,
   setRate: r => { S.meta.set.rate = r; S.meta.set.u = now(); save(); }, toStory: id => { BV.tab = "story"; renderChapter(id); } };
 function route() {
   const h = (location.hash || "#bugun").slice(1);
   const [v, arg] = h.includes("-") ? [h.slice(0, h.indexOf("-")), h.slice(h.indexOf("-") + 1)] : [h, ""];
   const views = ["bugun", "calis", "listeler", "liste", "hikayeler", "bolum", "ayarlar"];
   const view = views.includes(v) ? v : "bugun";
-  if (view !== "bolum") { stopPlay(); closeSel(); if (typeof VID !== "undefined") VID.stop(); }
+  if (view !== "bolum") { stopPlay(); closeSel(); if (typeof LSN !== "undefined") LSN.stop(); }
   views.forEach(x => $("v-" + x).hidden = x !== view);
   const navv = { liste: "listeler", bolum: "hikayeler", calis: "bugun" }[view] || view;
   document.querySelectorAll("nav a").forEach(a => { if (a.dataset.v === navv) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });

@@ -304,6 +304,18 @@ textarea.bk{width:100%;min-height:120px;border-radius:12px;border:2px solid var(
 .vwrap:fullscreen .vstage,.vwrap.vfull .vstage{max-height:78vh;width:auto;margin:0 auto;aspect-ratio:16/9;max-width:100%}
 .vwrap:fullscreen .vsub,.vwrap.vfull .vsub{text-align:center;font-size:22px}
 @media (prefers-reduced-motion:reduce){.walk .legL,.walk .legR,.walk .bob,.laugh .bob{animation:none}}
+
+/* ===== Listening ===== */
+.lhead{margin-bottom:12px}
+.lplayer{position:sticky;top:110px;z-index:3;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.lbig{background:var(--acc);color:#fff}.lbig svg{stroke:#fff;fill:#fff}
+.lnow{font-size:14px;font-weight:600;color:var(--soft)}
+.lpart{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:14px 0;background:var(--card);scroll-margin-top:200px;transition:border-color .3s}
+.lpart.now{border-color:var(--acc)}
+.lqs{margin-top:10px}.lqs .q p small{font-size:12px;margin-left:4px}
+.ltrd{margin-top:10px}.ltrd summary{cursor:pointer;font-weight:600;color:var(--acc);min-height:36px;display:flex;align-items:center}
+.ltr p{margin:6px 0;line-height:1.5}.ltr .s{cursor:pointer;border-radius:6px;padding:1px 3px}.ltr .s.on{background:var(--acc2)}.ltr .tr{display:block;color:var(--soft);font-size:14px;margin-left:4px}
+@media(max-width:700px){.lplayer{top:106px}.lpart .btn.sm{margin-left:0!important}}
 </style>
 </head>
 <body>
@@ -457,7 +469,7 @@ textarea.bk{width:100%;min-height:120px;border-radius:12px;border:2px solid var(
 <div class="seltool" id="seltool" hidden role="region" aria-label="Seçim"></div>
 <div class="toast" id="toast" hidden role="status"></div>
 <script src="data.js"></script>
-<script src="video.js"></script>
+<script src="listen.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
