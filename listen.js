@@ -355,7 +355,7 @@ const LSN = (() => {
       <div class="row" style="margin-top:14px;gap:10px"><span class="muted" id="lscore"></span><button class="btn ghost sm" type="button" id="lreset">Start the answers again</button></div>
     </div>`;
     timeline(); progress(); mark(0); score();
-    L.loading = loadAudio(id).then(a => { if (!L || L.id !== id) return; L.audio = a; L.loading = null; timeline(); progress(); q("#lhint").hidden = false; q("#lhint").textContent = "🎙 These recordings use natural-sounding AI voices, and they work offline once loaded."; })
+    L.loading = loadAudio(id).then(a => { if (!L || L.id !== id) return; L.audio = a; L.loading = null; timeline(); progress(); q("#lhint").hidden = false; q("#lhint").textContent = "🎙 These recordings use natural-sounding AI voices (XTTS), and they work offline once loaded."; })
       .catch(() => { if (L) L.loading = null; });
     // ses durumu notu
     const m = mode(), h = q("#lhint");
