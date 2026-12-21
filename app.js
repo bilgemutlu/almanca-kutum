@@ -556,7 +556,7 @@ $("ldel").addEventListener("click", () => {
 function renderStories() {
   const wn = weekNow();
   const done = id => S.meta.st["c" + id] && S.meta.st["c" + id].done;
-  const real = STORIES.map(c => `<a class="ch" href="#bolum-${c.id}"><span class="n">${c.id}</span><b style="font-size:19px">${esc(c.title)}</b><span class="muted">${esc(c.tr)} · Hafta ${c.week}: ${esc(BLISTS["w" + c.week].tr)}</span>${chNotes(c.id).length ? `<span class="muted">${chNotes(c.id).length} not</span>` : ""}${done(c.id) ? '<span class="tag">Tamamlandı</span>' : ""}</a>`);
+  const real = STORIES.map(c => `<a class="ch" href="#bolum-${c.id}"><span class="n">${c.id}</span><b style="font-size:19px">${esc(c.title)}</b><span class="muted">${esc(c.tr)} · Hafta ${c.week}: ${esc(BLISTS["w" + c.week].tr)}</span>${chNotes(c.id, "story").length ? `<span class="muted">${chNotes(c.id, "story").length} not</span>` : ""}${done(c.id) ? '<span class="tag">Tamamlandı</span>' : ""}</a>`);
   const soon = PACKS.filter(p => !STORIES.some(s => s.week === p.week)).slice(0, 6).map(p => `<div class="ch soon"><span class="n">${p.week}</span><b>${esc(p.de)}</b><span class="muted">Yakında · ${esc(p.tr)}</span></div>`);
   $("chs").innerHTML = real.join("") + soon.join("");
 }
@@ -564,15 +564,14 @@ let BV = { ch: null, tab: "story", tr: false, playing: false, idx: 0, flat: [] }
 function renderChapter(id) {
   const c = STORIES.find(s => s.id === +id);
   if (!c) { location.hash = "#hikayeler"; return; }
-  if (BV.ch !== c.id) { stopPlay(); if (typeof LSN !== "undefined") LSN.stop(); BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
+  if (BV.ch !== c.id) { stopPlay();  BV = { ch: c.id, tab: "story", tr: false, playing: false, idx: 0, flat: [] }; }
   $("bweek").textContent = "Chapter " + c.id + " · Week " + c.week + ": " + BLISTS["w" + c.week].name;
   $("btitle").textContent = c.title; $("btr").textContent = c.tr;
-  const nn = chNotes(c.id).length;
-  const hasL = typeof LSN !== "undefined" && LSN.has(c.id);
-  if (BV.tab === "listen" && !hasL) BV.tab = "story";
-  const tabs = [["story", "Story"], ...(hasL ? [["listen", "🎧 Listening"]] : []), ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
+  const nn = chNotes(c.id, "story").length;
+  if (BV.tab === "listen") BV.tab = "story";
+  const tabs = [["story", "Story"], ["vocab", "Words"], ["gram", "Grammar"], ["ex", "Exercises"], ["q", "Questions"], ["notes", "My notes" + (nn ? " (" + nn + ")" : "")]];
   $("btabs").innerHTML = tabs.map(([k, n]) => `<button role="tab" type="button" data-t="${k}" aria-selected="${BV.tab === k}">${n}</button>`).join("");
-  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } if (b.dataset.t !== "listen" && typeof LSN !== "undefined") LSN.stop(); BV.tab = b.dataset.t; renderChapter(c.id); }));
+  $("btabs").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { if (b.dataset.t !== "story") { stopPlay(); closeSel(); } BV.tab = b.dataset.t; renderChapter(c.id); }));
   const B = $("bbody"), prog = S.meta.st["c" + c.id] || {};
   if (BV.tab === "story") {
     BV.flat = []; BV.en = []; let h = "";
@@ -600,11 +599,9 @@ function renderChapter(id) {
     $("tovocab").addEventListener("click", () => { stopPlay(); BV.tab = "vocab"; renderChapter(c.id); scrollTo(0, 0); });
     hl(BV.playing ? BV.idx : -1);
     if (SEL && SEL.ch === c.id) markSel(); else closeSel();
-  } else if (BV.tab === "listen") {
-    LSN.mount(B, c.id);
   } else if (BV.tab === "notes") {
-    const ns = chNotes(c.id).sort((a, b) => a.s - b.s);
-    B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${n.src === "listen" ? "🎧 " + esc(typeof LSN !== "undefined" ? LSN.lineText(c.id, n.s) : "") : esc(flatOf(c)[n.s] || "")}</div></span>
+    const ns = chNotes(c.id, "story").sort((a, b) => a.s - b.s);
+    B.innerHTML = `<p class="muted">Your notes on this chapter. Select any word, sentence or phrase in the story to add a new one.</p>` + (ns.length ? `<ul class="wl">${ns.map(n => `<li style="align-items:flex-start"><span class="tx"><b>${esc(n.q)}</b>${n.t ? `<div>${esc(n.t)}</div>` : ""}<div class="en">${esc(flatOf(c)[n.s] || "")}</div></span>
       <button class="icon" type="button" data-nsay="${esc(n.id)}" aria-label="Listen">${ICON.spk}</button>
       <button class="icon" type="button" data-ngo="${esc(n.id)}" aria-label="Show in story">${ICON.play}</button>
       <button class="icon" type="button" data-ned="${esc(n.id)}" aria-label="Edit">${ICON.edit}</button>
@@ -612,7 +609,7 @@ function renderChapter(id) {
     B.querySelectorAll("[data-nsay]").forEach(b => b.addEventListener("click", () => speak(S.notes[b.dataset.nsay].q)));
     B.querySelectorAll("[data-ned]").forEach(b => b.addEventListener("click", () => noteDlg(S.notes[b.dataset.ned])));
     B.querySelectorAll("[data-ndl]").forEach(b => b.addEventListener("click", () => delNote(b.dataset.ndl)));
-    B.querySelectorAll("[data-ngo]").forEach(b => b.addEventListener("click", () => { const n = S.notes[b.dataset.ngo]; if (n.src === "listen") { BV.tab = "listen"; renderChapter(c.id); LSN.focus(n.s); return; } BV.tab = "story"; renderChapter(c.id); const el = document.querySelector(`#story .s[data-i="${n.s}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); } }));
+    B.querySelectorAll("[data-ngo]").forEach(b => b.addEventListener("click", () => { const n = S.notes[b.dataset.ngo]; BV.tab = "story"; renderChapter(c.id); const el = document.querySelector(`#story .s[data-i="${n.s}"]`); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500); } }));
   } else if (BV.tab === "vocab") {
     const lid = "k" + c.id, ws = words().filter(w => w.lists.includes(lid));
     const on = listActive(lid);
@@ -914,7 +911,7 @@ function route() {
   const [v, arg] = h.includes("-") ? [h.slice(0, h.indexOf("-")), h.slice(h.indexOf("-") + 1)] : [h, ""];
   const views = ["bugun", "calis", "listeler", "liste", "hikayeler", "bolum", "ayarlar"];
   const view = views.includes(v) ? v : "bugun";
-  if (view !== "bolum") { stopPlay(); closeSel(); if (typeof LSN !== "undefined") LSN.stop(); }
+  if (view !== "bolum") { stopPlay(); closeSel();  }
   views.forEach(x => $("v-" + x).hidden = x !== view);
   const navv = { liste: "listeler", bolum: "hikayeler", calis: "bugun" }[view] || view;
   document.querySelectorAll("nav a").forEach(a => { if (a.dataset.v === navv) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
